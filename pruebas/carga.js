@@ -113,6 +113,11 @@ prueba("las series bajan pero nunca de una", () => {
     igual(r[0].peso_sugerido, 40); igual(r[1].peso_sugerido, null);
 });
 
+prueba("baja también el peso con el nombre que usa el servidor", () => {
+    const r = C.aplicarAjuste([{ series: 3, peso_sugerido_kg: 60 }], { volumen: 1, intensidad: 0.8 });
+    igual(r[0].peso_sugerido_kg, 48);
+});
+
 prueba("no altera la rutina original", () => {
     const orig = [{ series: 4, peso_sugerido: 50 }];
     C.aplicarAjuste(orig, { volumen: 0.5, intensidad: 0.5 });

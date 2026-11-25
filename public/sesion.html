@@ -627,6 +627,12 @@ async function arrancar() {
     // bien mientras el servidor de verdad no le daba nada. Es el peligro
     // exacto de probar contra datos inventados: confirman lo que uno cree.
     rutina = p.rutinas && p.rutinas[0] ? p.rutinas[0] : null;
+    if (rutina) (rutina.ejercicios || []).forEach(normalizarEjercicio);
+    // El mismo ajuste que se ve en Hoy («¿Cómo amaneciste?» y semáforo):
+    // si allá dice tres series, acá también.
+    const ajuste = await Almacen.leerDato(`ajuste_${hoyISO()}`)
+      .catch(e => { console.warn("[sesion] no se pudo leer el ajuste del día:", e); return null; });
+    if (rutina && ajuste) aplicarAjusteLocal(rutina, ajuste);
   } catch (err) {
     document.getElementById("cuerpo").innerHTML =
       `<div class="aviso mal">${esc(err.message)}</div>`;
@@ -656,6 +662,21 @@ async function arrancar() {
 }
 
 const yaCompleto = (ej) => (ej.realizadas || []).length >= ej.series;
+
+/**
+ * El servidor manda `rep_min`/`rep_max`, `peso_sugerido_kg` y `grupo`;
+ * esta pantalla leía `repeticiones`, `peso_sugerido` y `musculo`, que no
+ * existen. Desde agosto de 2026, el modo sesión mostraba «undefined» en
+ * las repeticiones y arrancaba el peso en cero, y nadie lo vio porque Hoy
+ * sí usa los nombres correctos. Acá se traducen una sola vez, al llegar.
+ */
+function normalizarEjercicio(e) {
+  if (e.peso_sugerido == null && e.peso_sugerido_kg != null) e.peso_sugerido = Number(e.peso_sugerido_kg);
+  if (e.repeticiones == null && e.rep_min != null) {
+    e.repeticiones = e.rep_max && Number(e.rep_max) !== Number(e.rep_min) ? `${e.rep_min}-${e.rep_max}` : String(e.rep_min);
+  }
+  if (e.musculo == null && e.grupo) e.musculo = e.grupo;
+}
 
 function relojSesion() {
   setInterval(() => {

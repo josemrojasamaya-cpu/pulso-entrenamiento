@@ -650,6 +650,8 @@ formaCrear.addEventListener("submit", async e => {
     aviso("Cuenta creada. Entrando…", "ok");
     // Una cuenta nueva va derecho al perfil: sin objetivo ni equipo no se
     // puede armar ninguna rutina que sirva.
+    // Una cuenta nueva no ve las novedades: para ella todo es nuevo.
+    marcarNovedadesVistas();
     location.href = "perfil.html?bienvenida=1";
   } catch {
     aviso("No se pudo conectar. Probá de nuevo en unos segundos.", "mal");

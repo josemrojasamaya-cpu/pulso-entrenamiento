@@ -210,7 +210,7 @@ function guardarRetrato(dataUrl) {
   try {
     if (dataUrl) localStorage.setItem("pulso_foto", dataUrl);
     else localStorage.removeItem("pulso_foto");
-  } catch (e) { /* sin espacio, se sigue sin foto en la barra */ }
+  } catch (e) { console.warn("[foto] sin espacio para guardarla, se sigue sin foto en la barra:", e); }
 }
 
 function pintarEstructura(activo) {
@@ -376,12 +376,137 @@ async function mostrarRechazadas(lista) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
+    navigator.serviceWorker.register("/sw.js").catch(e => {
       // Sin service worker la aplicación sigue funcionando con red; sólo
-      // se pierde el modo sin conexión. No es motivo para molestar.
+      // se pierde el modo sin conexión. No es motivo para molestar a la
+      // persona, pero sí para dejarlo registrado.
+      console.warn("[sw] no se pudo registrar el service worker:", e);
     });
   });
 }
+
+/* ── Ajuste del día ───────────────────────────────────────────────────
+   «¿Cómo amaneciste?» y el semáforo de carga devuelven un ajuste
+   (lib/carga.js): cuánto bajar las series y el peso. Se aplica igual en
+   Hoy y en el modo sesión, sobre la rutina que llegó del servidor, y una
+   sola vez: la marca `ajuste_aplicado` evita bajar dos veces la misma
+   rutina cuando sale de la copia guardada en el teléfono. */
+
+/** Como redondearAbajo de lib/progresion.js: a pesos que existen en un
+ *  gimnasio, y nunca hacia arriba de lo que se pidió bajar. */
+function redondearPesoAbajo(peso, equipo) {
+  if (!(peso > 0)) return 0;
+  if (equipo === "barra" || equipo === "maquina" || equipo === "polea") return Math.floor(peso / 2.5) * 2.5;
+  if (equipo === "mancuernas" || equipo === "kettlebell") return peso < 12 ? Math.floor(peso) : Math.floor(peso / 2) * 2;
+  return Math.floor(peso * 2) / 2;
+}
+
+function aplicarAjusteLocal(rutina, ajuste) {
+  if (!rutina || !ajuste || rutina.ajuste_aplicado) return false;
+  if (!(ajuste.volumen < 1 || ajuste.intensidad < 1)) return false;
+  for (const e of rutina.ejercicios || []) {
+    // Nunca menos series que las que ya se hicieron.
+    const hechas = (e.realizadas || []).length;
+    e.series = Math.max(1, hechas, Math.round(Number(e.series) * ajuste.volumen));
+    // El servidor lo llama peso_sugerido_kg; el modo sesión, peso_sugerido.
+    for (const campo of ["peso_sugerido_kg", "peso_sugerido"]) {
+      if (Number(e[campo]) > 0) e[campo] = redondearPesoAbajo(Number(e[campo]) * ajuste.intensidad, e.equipo);
+    }
+  }
+  rutina.ajuste_aplicado = { volumen: ajuste.volumen, intensidad: ajuste.intensidad, textos: ajuste.textos || [] };
+  return true;
+}
+
+/* ── Actualizaciones ──────────────────────────────────────────────────
+   La aplicación instalada (la de la APK y la de la pantalla de inicio)
+   no se vuelve a descargar para actualizarse: carga Pulso desde el
+   servidor, y el service worker trae la versión nueva solo. Lo que
+   faltaba era decírselo a la persona: antes la versión nueva aparecía
+   recién al cambiar de pantalla, sin que nadie supiera qué había cambiado.
+
+   VERSION_APP se cambia junto con la versión de sw.js en cada entrega que
+   traiga algo que valga la pena contar, y NOVEDADES dice qué. */
+const VERSION_APP = "2026.11";
+const NOVEDADES = [
+  { t: "Comida", d: "Tu referencia de calorías del día, un diario de comidas con la comida tica y un escáner de códigos de barras y etiquetas." },
+  { t: "Un entrenador que habla y escucha", d: "Te dice cada serie y cada descanso. Con el micrófono, entiende «ya terminé», «deme un chance», «no puedo más» o «me duele»." },
+  { t: "Compartí tus logros", d: "Al terminar una sesión, una imagen lista para tus historias y estados." },
+  { t: "Una barra nueva", d: "Hoy, Entrenar, Comida, Progreso y Perfil, todo a un toque." },
+  { t: "Más seguridad", d: "Tu cuenta se protege sola si alguien intenta adivinar tu contraseña." }
+];
+
+function leerLocal(clave) {
+  try { return localStorage.getItem(clave); }
+  catch (e) { console.warn("[novedades] no se pudo leer:", e); return null; }
+}
+function guardarLocal(clave, valor) {
+  try { localStorage.setItem(clave, valor); }
+  catch (e) { console.warn("[novedades] no se pudo guardar:", e); }
+}
+
+/** Una cuenta recién creada no necesita novedades: para ella todo es nuevo. */
+function marcarNovedadesVistas() { guardarLocal("pulso_version_vista", VERSION_APP); }
+
+function mostrarNovedades(forzar = false) {
+  if (!forzar && (leerLocal("pulso_version_vista") === VERSION_APP || !Sesion.usuario())) return;
+  if (document.getElementById("m-novedades")) return;
+  const t = document.createElement("div");
+  t.className = "telon abierto";
+  t.id = "m-novedades";
+  t.innerHTML = `
+    <div class="modal" role="dialog" aria-labelledby="nov-tit">
+      <div class="modal-cab"><h3 id="nov-tit">Novedades de Pulso</h3>
+        <button aria-label="Cerrar" onclick="cerrarNovedades()">&times;</button></div>
+      <div class="modal-cu">
+        <p style="font-size:13px; color:var(--tx3); margin-bottom:14px">Versión ${VERSION_APP}</p>
+        ${NOVEDADES.map(n => `
+          <div style="display:flex; gap:12px; margin-bottom:14px">
+            <span style="width:8px; height:8px; border-radius:50%; background:var(--az); margin-top:7px; flex:none"></span>
+            <div><b style="font-size:14.5px">${esc(n.t)}</b>
+              <div style="font-size:13.5px; color:var(--tx2); line-height:1.55; margin-top:2px">${esc(n.d)}</div></div>
+          </div>`).join("")}
+      </div>
+      <div class="modal-pie"><button class="btn" onclick="cerrarNovedades()">Entendido</button></div>
+    </div>`;
+  document.body.appendChild(t);
+}
+
+function cerrarNovedades() {
+  marcarNovedadesVistas();
+  const t = document.getElementById("m-novedades");
+  if (t) t.remove();
+}
+
+/** Aviso abajo cuando el service worker nuevo toma el control. */
+function avisarActualizacion() {
+  if (document.getElementById("aviso-version")) return;
+  const a = document.createElement("div");
+  a.id = "aviso-version";
+  a.className = "aviso-version";
+  a.innerHTML = `<span><b>Pulso se actualizó.</b> Recargá para ver lo nuevo.</span>
+    <button class="btn chico" onclick="location.reload()">Recargar</button>`;
+  document.body.appendChild(a);
+}
+
+if ("serviceWorker" in navigator) {
+  // Si la página ya tenía un service worker y llega otro, es una versión
+  // nueva. La primera instalación no cuenta: ahí no hay nada que avisar.
+  const habiaControl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (habiaControl) avisarActualizacion();
+  });
+}
+
+/** Busca una versión nueva en el momento (botón de Perfil). */
+async function buscarActualizacion() {
+  if (!("serviceWorker" in navigator)) return "sin_soporte";
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) return "sin_soporte";
+  await reg.update();
+  return reg.installing || reg.waiting ? "hay" : "al_dia";
+}
+
+window.addEventListener("load", () => setTimeout(() => mostrarNovedades(), 900));
 
 /* ── Modales ──────────────────────────────────────────────────────── */
 

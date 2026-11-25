@@ -75,7 +75,18 @@ conserva como registro.
       un correo, y lo cierra sola cuando vuelve. *Empieza a funcionar al
       subirla a GitHub.*
 - [ ] Copia de seguridad semanal propia de la base.
-- [ ] Botón para exportar todos los datos (la página de descarga lo promete).
+- [x] **Exportar todos mis datos** (`/api/exportar` y botón en Perfil): un
+      archivo JSON con todo lo de la persona, sin la contraseña ni datos de
+      otros. *Falta probarlo con la base.*
+- [x] **Aviso de versión nueva y novedades**: cuando el service worker nuevo
+      toma el control, la app avisa «Pulso se actualizó»; la ventana de
+      novedades sale una vez por versión (no a cuentas nuevas), y en Perfil
+      se ve la versión con un botón para buscar actualizaciones.
+- [x] **Error de agosto encontrado**: el modo sesión leía `repeticiones`,
+      `peso_sugerido` y `musculo`, que el servidor no manda (manda
+      `rep_min`/`rep_max`, `peso_sugerido_kg` y `grupo`). Mostraba
+      «undefined» y arrancaba el peso en cero. Ahora se traducen al llegar.
+- [x] Cinco `catch` más que sólo tenían un comentario adentro.
 - [ ] Recorrer cada pantalla en tamaño de teléfono buscando errores.
 - [ ] **Auditoría con agentes** (detallada en `PLAN.md`): dinero y
       permisos, datos de otras personas, uso real durante semanas, y un
@@ -212,10 +223,14 @@ gratuitos que sí existen:
          en el teléfono y se muestran al final.
    - [ ] Enviar esas razones al servidor y usarlas en la rutina siguiente
          (por ejemplo, un ejercicio que dolió no se repite por unos días).
-2. [~] **«¿Cómo amaneciste?»**: el cálculo está listo (`lib/carga.js`, 17
-       pruebas). Falta la pantalla y guardarlo, con la base conectada.
-3. [~] **Semáforo de riesgo de lesión**: el cálculo está listo en el mismo
-       módulo. Falta mostrarlo en Hoy, con la base conectada.
+2. [x] **«¿Cómo amaneciste?»**: cálculo (`lib/carga.js`, 18 pruebas), tabla
+       `chequeos`, `/api/dia/chequeo` y ventana en Hoy con cuatro preguntas.
+       El ajuste baja series y peso en Hoy y en el modo sesión, una sola
+       vez, redondeado a pesos que existen. *El servidor falta probarlo con
+       la base; la pantalla se probó con datos de ejemplo.*
+3. [x] **Semáforo de riesgo de lesión**: `/api/dia/resumen` y la tarjeta en
+       Hoy, junto con los cuatro anillos de la maqueta (actividad, calorías,
+       agua y sueño). *Mismo estado: falta la base.*
 4. [x] **«¿Por qué esta rutina?»**: ya existía en Hoy.
 5. [x] **Comida tica y escáner** (`public/escaner.js`, 14 pruebas): código
        de barras con Open Food Facts, foto de la etiqueta leída en el

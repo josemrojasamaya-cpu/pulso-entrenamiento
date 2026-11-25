@@ -66,7 +66,7 @@ router.post("/", async (req, res) => {
               WHERE usuario_id = $1 AND peso_kg IS NOT NULL
               ORDER BY fecha DESC LIMIT 1`, [req.usuario.id]);
         if (p.rowCount) pesoKg = Number(p.rows[0].peso_kg);
-    } catch (e) { /* sin peso simplemente no se estiman calorías */ }
+    } catch (e) { console.warn("[actividades] sin peso no se estiman calorías:", e.message); }
 
     // Las del dispositivo mandan sobre la estimación: un pulsómetro mide,
     // una tabla de MET supone.

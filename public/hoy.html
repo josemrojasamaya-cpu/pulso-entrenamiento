@@ -143,15 +143,73 @@
 }
 .porque b{color:var(--tx2); display:block; margin-bottom:5px; font-size:12px;
   text-transform:uppercase; letter-spacing:.5px}
+
+/* ── El día de un vistazo (rediseño de noviembre de 2026) ── */
+.saludo{margin:2px 0 14px}
+.saludo small{display:block; font-size:12.5px; color:var(--tx3); font-weight:600; text-transform:capitalize}
+.saludo h2{font-size:23px; font-weight:800; letter-spacing:-.5px}
+.anillos{display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:16px 10px 14px;
+  background:var(--sup); border:1px solid var(--borde); border-radius:18px; margin-bottom:12px}
+.anillo{display:flex; flex-direction:column; align-items:center; text-decoration:none; color:var(--tx); position:relative}
+.anillo svg{width:66px; height:66px}
+.anillo svg circle:last-child{transition:stroke-dashoffset .7s cubic-bezier(.3,.8,.3,1)}
+.anillo b{position:absolute; top:0; width:66px; height:66px; display:grid; place-items:center;
+  font-size:13.5px; font-weight:850; letter-spacing:-.3px}
+.anillo span{font-size:11.5px; color:var(--tx2); font-weight:650; margin-top:6px}
+.anillo i{font-style:normal; font-size:10.5px; color:var(--tx3); text-align:center; line-height:1.3}
+.fila-dia{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
+.semaforo, .chequeo{
+  display:flex; gap:11px; align-items:flex-start; padding:12px 13px; border-radius:14px;
+  background:var(--sup); border:1px solid var(--borde); cursor:pointer; text-align:left;
+  font:inherit; color:var(--tx);
+}
+.semaforo .luz{width:12px; height:12px; border-radius:50%; flex:none; margin-top:4px}
+.semaforo b, .chequeo b{display:block; font-size:13px; font-weight:750; line-height:1.3}
+.semaforo small, .chequeo small{display:block; font-size:11.5px; color:var(--tx3); margin-top:2px; line-height:1.4}
+.chequeo .ic{width:30px; height:30px; border-radius:10px; flex:none; display:grid; place-items:center;
+  background:var(--az-tenue); color:var(--az); font-size:15px; font-weight:800}
+.chequeo.hecho .ic{background:var(--ok-tenue); color:var(--ok)}
+.semaforo-detalle{font-size:12.5px; color:var(--tx2); line-height:1.55; margin:-4px 0 12px; padding:0 4px}
+.pregunta{margin-bottom:18px}
+.pregunta b{display:block; font-size:14.5px; margin-bottom:9px}
+.escala{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
+.escala button{padding:12px 0; border-radius:11px; border:1px solid var(--borde); background:var(--gr-850);
+  color:var(--tx); font:inherit; font-size:16px; font-weight:750; cursor:pointer; transition:.12s}
+.escala button.on{background:var(--az); border-color:var(--az); color:#fff}
+.extremos{display:flex; justify-content:space-between; font-size:11.5px; color:var(--tx3); margin-top:5px}
+@media(max-width:380px){ .fila-dia{grid-template-columns:1fr} .anillo svg, .anillo b{width:58px; height:58px} }
 </style>
 </head>
 <body>
 
 <header class="top" id="top"></header>
 
-<main class="pagina" id="vista">
-  <div class="cargando">Preparando tu rutina…</div>
+<main class="pagina">
+  <!-- El día de un vistazo: anillos, semáforo y «¿Cómo amaneciste?». Va
+       aparte de la rutina para que, si el resumen tarda o falla, la
+       rutina igual se vea. -->
+  <div id="dia-resumen"></div>
+  <div id="vista"><div class="cargando">Preparando tu rutina…</div></div>
 </main>
+
+<!-- ── ¿Cómo amaneciste? ── -->
+<div class="telon" id="m-chequeo">
+  <div class="modal">
+    <div class="modal-cab">
+      <h3>¿Cómo amaneciste?</h3>
+      <button onclick="cerrarModal('m-chequeo')" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-cu">
+      <p style="font-size:13.5px; color:var(--tx2); margin-bottom:16px; line-height:1.55">
+        Cuatro toques. Tu rutina de hoy se ajusta a lo que respondas.</p>
+      <div id="preguntas"></div>
+      <div id="msg-chequeo"></div>
+    </div>
+    <div class="modal-pie">
+      <button class="btn" id="b-chequeo" onclick="enviarChequeo()">Listo</button>
+    </div>
+  </div>
+</div>
 
 <nav class="tabs" id="tabs"></nav>
 
@@ -173,10 +231,147 @@ const usuario = Sesion.exigir();
 const vista = document.getElementById("vista");
 let rutina = null;
 let sinRed = false;
+let ultimosAvisos = [];
+let ajusteHoy = null;          // lo que «¿Cómo amaneciste?» y el semáforo bajan hoy
+const respuestas = {};
+
+/* ── El día de un vistazo ────────────────────────────────────────────── */
+
+const PREGUNTAS = [
+  { k: "sueno",   t: "¿Cómo dormiste?",              a: "Pésimo", z: "Excelente" },
+  { k: "energia", t: "¿Cuánta energía tenés?",       a: "Ninguna", z: "Mucha" },
+  { k: "dolor",   t: "¿Cuánto te duele el cuerpo?",  a: "Nada",   z: "Mucho" },
+  { k: "estres",  t: "¿Cuánto estrés tenés?",        a: "Nada",   z: "Mucho" }
+];
+
+const COLORES_SEMAFORO = { verde: "var(--ok)", amarillo: "#d8973c", rojo: "#e0605c", azul: "var(--az)", gris: "var(--tx3)" };
+
+function anillo({ valor, meta, color, centro, etiqueta, sub, href }) {
+  const frac = meta > 0 && valor != null && valor > 0 ? Math.min(1, valor / meta) : 0;
+  const c = 2 * Math.PI * 15;
+  return `<a class="anillo" href="${href}">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="15" fill="none" stroke="var(--gr-750)" stroke-width="3.6"/>
+      <circle cx="18" cy="18" r="15" fill="none" stroke="${color}" stroke-width="3.6" stroke-linecap="round"
+              stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 18 18)"/>
+    </svg>
+    <b>${centro}</b><span>${etiqueta}</span><i>${sub}</i></a>`;
+}
+
+function saludoSegunHora() {
+  const h = new Date().getHours();
+  return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+}
+
+function pintarResumen(d) {
+  const a = d.anillos;
+  const num = (v, dec = 0) => String(Math.round(v * 10 ** dec) / 10 ** dec).replace(".", ",");
+  const cal = a.calorias;
+  const pasado = cal.restantes != null && cal.restantes < 0;
+  const s = d.semaforo || { color: "gris", titulo: "Sin datos de carga" };
+  const ch = d.chequeo;
+
+  document.getElementById("dia-resumen").innerHTML = `
+    <div class="saludo">
+      <small>${diaSemana(hoyISO())} ${fecha(hoyISO(), false)}</small>
+      <h2>${saludoSegunHora()}, ${esc(String(usuario.nombre || "").split(" ")[0])}</h2>
+    </div>
+    <div class="anillos">
+      ${anillo({ valor: a.actividad.minutos, meta: a.actividad.meta, color: "var(--az)",
+                 centro: a.actividad.minutos, etiqueta: "Actividad", sub: `de ${a.actividad.meta} min`, href: "/actividad.html" })}
+      ${anillo({ valor: cal.restantes == null ? 0 : (cal.objetivo - Math.max(cal.restantes, 0)), meta: cal.objetivo,
+                 color: pasado ? "#e0605c" : "var(--ac)",
+                 centro: cal.restantes == null ? "—" : num(Math.abs(cal.restantes)), etiqueta: "Calorías",
+                 sub: cal.restantes == null ? "falta tu peso" : (pasado ? "de más" : "te quedan"), href: "/comida.html" })}
+      ${anillo({ valor: a.agua.ml, meta: a.agua.meta, color: "#38b6d8",
+                 centro: num(a.agua.ml / 1000, 1), etiqueta: "Agua", sub: `de ${num(a.agua.meta / 1000, 1)} L`, href: "/salud.html" })}
+      ${anillo({ valor: a.sueno.horas, meta: a.sueno.meta, color: "#8c7ae6",
+                 centro: a.sueno.horas == null ? "—" : num(a.sueno.horas, 1) + "h", etiqueta: "Sueño",
+                 sub: a.sueno.horas == null ? "sin dato" : "anoche", href: "/salud.html" })}
+    </div>
+    <div class="fila-dia">
+      <button class="chequeo ${ch ? "hecho" : ""}" onclick="abrirChequeo()">
+        <span class="ic">${ch ? "✓" : "?"}</span>
+        <span><b>${ch ? `Disponibilidad ${ch.puntaje}` : "¿Cómo amaneciste?"}</b>
+          <small>${ch ? (d.ajuste && d.ajuste.textos && d.ajuste.textos[0] ? esc(d.ajuste.textos[0]) : "Tocá para cambiarlo") : "Cuatro toques y la rutina se ajusta a vos"}</small></span>
+      </button>
+      <button class="semaforo" onclick="document.getElementById('sem-detalle').hidden ^= 1">
+        <span class="luz" style="background:${COLORES_SEMAFORO[s.color] || "var(--tx3)"}"></span>
+        <span><b>${esc(s.titulo)}</b><small>Riesgo de lesión${s.ratio ? ` · ${String(s.ratio).replace(".", ",")}` : ""}</small></span>
+      </button>
+    </div>
+    <div class="semaforo-detalle" id="sem-detalle" hidden>${esc(s.texto || "")}
+      Es orientativo: compara tu carga de esta semana con la de tu último mes.</div>`;
+}
+
+async function cargarResumen() {
+  try {
+    const d = await api(`/dia/resumen?fecha=${hoyISO()}`);
+    pintarResumen(d);
+    if (d.ajuste && (d.ajuste.volumen < 1 || d.ajuste.intensidad < 1)) {
+      ajusteHoy = d.ajuste;
+      Almacen.guardarDato(`ajuste_${hoyISO()}`, d.ajuste)
+        .catch(e => console.warn("[hoy] no se pudo guardar el ajuste del día:", e));
+      if (rutina && !rutina.ajuste_aplicado) pintar(ultimosAvisos);
+    }
+  } catch (err) {
+    // La rutina funciona igual sin el resumen: no se tapa con un error.
+    console.warn("[hoy] no se pudo cargar el resumen del día:", err);
+    document.getElementById("dia-resumen").innerHTML = "";
+  }
+}
+
+function abrirChequeo() {
+  document.getElementById("msg-chequeo").innerHTML = "";
+  document.getElementById("preguntas").innerHTML = PREGUNTAS.map(p => `
+    <div class="pregunta">
+      <b>${p.t}</b>
+      <div class="escala" data-k="${p.k}">
+        ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" class="${respuestas[p.k] === n ? "on" : ""}">${n}</button>`).join("")}
+      </div>
+      <div class="extremos"><span>${p.a}</span><span>${p.z}</span></div>
+    </div>`).join("");
+  document.querySelectorAll("#preguntas .escala").forEach(fila => {
+    fila.querySelectorAll("button").forEach(b => b.onclick = () => {
+      respuestas[fila.dataset.k] = Number(b.dataset.v);
+      fila.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    });
+  });
+  abrirModal("m-chequeo");
+}
+
+async function enviarChequeo() {
+  const msg = document.getElementById("msg-chequeo");
+  const falta = PREGUNTAS.find(p => !respuestas[p.k]);
+  if (falta) { msg.innerHTML = `<div class="aviso mal">Te falta responder: ${esc(falta.t)}</div>`; return; }
+  const b = document.getElementById("b-chequeo");
+  b.disabled = true;
+  try {
+    const r = await api("/dia/chequeo", { method: "POST", body: { fecha: hoyISO(), ...respuestas } });
+    ajusteHoy = r.ajuste;
+    await Almacen.guardarDato(`ajuste_${hoyISO()}`, r.ajuste)
+      .catch(e => console.warn("[hoy] no se pudo guardar el ajuste del día:", e));
+    cerrarModal("m-chequeo");
+    // Se vuelve a pedir la rutina al servidor, sin ajustes, y se le aplica
+    // el ajuste nuevo una sola vez.
+    await cargar();
+    if (r.ajuste && r.ajuste.avisos && r.ajuste.avisos.length) alert(r.ajuste.avisos.join("\n\n"));
+  } catch (err) {
+    msg.innerHTML = `<div class="aviso ${err.sinRed ? "alerta" : "mal"}">${esc(err.message)}</div>`;
+  } finally {
+    b.disabled = false;
+  }
+}
 
 async function cargar() {
   pintarEstructura("hoy");
   const fecha = hoyISO();
+  // El resumen se pide en paralelo: no frena la rutina.
+  cargarResumen();
+  if (!ajusteHoy) {
+    ajusteHoy = await Almacen.leerDato(`ajuste_${fecha}`)
+      .catch(e => { console.warn("[hoy] no se pudo leer el ajuste guardado:", e); return null; });
+  }
 
   try {
     const r = await api(`/entrenamiento/dia/${fecha}`);
@@ -231,7 +426,7 @@ async function reintentarCierrePendiente() {
     await api(`/entrenamiento/rutina/${id}/estado`, { method: "POST", body: { estado: "completada" } });
     await Almacen.guardarDato("rutina_por_completar", null);
     mostrarNivel();
-  } catch { /* sigue pendiente para el próximo intento */ }
+  } catch (e) { console.warn("[hoy] el cierre sigue pendiente para el próximo intento:", e); }
 }
 
 /**
@@ -261,10 +456,12 @@ async function descargarPaquete() {
     const p = await api("/entrenamiento/paquete?dias=3");
     await Almacen.guardarPaquete(p);
     await Almacen.limpiarViejas();
-  } catch { /* si falla, se reintenta la próxima vez que abra */ }
+  } catch (e) { console.warn("[hoy] no se pudo descargar la rutina de mañana; se reintenta al abrir:", e); }
 }
 
 function pintar(avisos = []) {
+  ultimosAvisos = avisos || [];
+  if (ajusteHoy) aplicarAjusteLocal(rutina, ajusteHoy);
   const completada = rutina.estado === "completada";
   const hechas = rutina.ejercicios.filter(e => (e.realizadas || []).length >= e.series).length;
 
@@ -272,6 +469,11 @@ function pintar(avisos = []) {
     ${sinRed ? `<div class="aviso alerta" style="margin-bottom:14px">
       <b>Modo sin conexión</b>
       Estás viendo la rutina guardada en el teléfono. Lo que registres se envía solo cuando vuelva la señal.
+    </div>` : ""}
+
+    ${rutina.ajuste_aplicado ? `<div class="aviso info" style="margin-bottom:14px">
+      <b>Rutina ajustada para hoy</b>
+      ${esc((rutina.ajuste_aplicado.textos || []).join(" ") || "Hoy va con menos series y pesos un poco más bajos.")}
     </div>` : ""}
 
     <div class="cabecera-dia">

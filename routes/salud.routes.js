@@ -101,7 +101,7 @@ router.get("/aplicaciones", async (req, res) => {
     let puede = false;
     try {
         puede = planDe(await cuentaDe(req.usuario.id)).limites.importar;
-    } catch (e) { /* si falla, se asume el plan gratuito */ }
+    } catch (e) { console.warn("[salud] no se pudo leer el plan, se asume el gratuito:", e.message); }
 
     res.json({ aplicaciones: catalogo(), puede_importar: puede });
 });

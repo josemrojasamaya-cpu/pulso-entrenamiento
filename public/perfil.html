@@ -113,6 +113,30 @@
   <div id="temas"></div>
   <div id="fondos"></div>
   <div id="contenido"><div class="cargando">Cargando…</div></div>
+
+  <!-- Versión y actualizaciones. La aplicación instalada se actualiza
+       sola desde el servidor: este botón sólo adelanta la búsqueda. -->
+  <div class="tarjeta" style="margin-top:16px"><div class="t-cu" style="display:flex; align-items:center; gap:12px">
+    <div style="flex:1">
+      <b style="font-size:14px">Pulso <span id="v-app"></span></b>
+      <div style="font-size:12.5px; color:var(--tx3); margin-top:2px" id="v-estado">
+        Se actualiza sola, sin volver a descargar nada.</div>
+    </div>
+    <button class="btn chico sec" id="b-actualizar">Buscar actualización</button>
+  </div>
+  <div class="t-cu" style="border-top:1px solid var(--borde); padding-top:12px; font-size:12.5px">
+    <a href="#" onclick="mostrarNovedades(true); return false" style="color:var(--az)">Ver novedades</a>
+  </div></div>
+
+  <!-- Tus datos son tuyos: un archivo con todo lo que Pulso guarda de vos. -->
+  <div class="tarjeta" style="margin-top:12px"><div class="t-cu" style="display:flex; align-items:center; gap:12px">
+    <div style="flex:1">
+      <b style="font-size:14px">Tus datos son tuyos</b>
+      <div style="font-size:12.5px; color:var(--tx3); margin-top:2px; line-height:1.45" id="exp-estado">
+        Descargá en un archivo todo lo que Pulso guarda de vos: entrenamientos, medidas, comidas y más.</div>
+    </div>
+    <button class="btn chico sec" id="b-exportar">Descargar</button>
+  </div></div>
 </main>
 
 <nav class="tabs" id="tabs"></nav>
@@ -130,6 +154,49 @@ const EQUIPOS = [
 
 async function cargar() {
   pintarEstructura("perfil");
+
+  document.getElementById("v-app").textContent = VERSION_APP;
+
+  // La descarga pasa por fetch y no por un enlace común porque la ruta
+  // pide la sesión en la cabecera, y un enlace no la manda.
+  document.getElementById("b-exportar").onclick = async (ev) => {
+    const b = ev.currentTarget, estado = document.getElementById("exp-estado");
+    b.disabled = true; b.textContent = "Reuniendo…";
+    try {
+      const r = await fetch("/api/exportar", { headers: { Authorization: "Bearer " + Sesion.token() } });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.message || `Error ${r.status}.`);
+      }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `pulso-mis-datos-${hoyISO()}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      estado.textContent = "Listo: el archivo quedó en tus descargas.";
+    } catch (e) {
+      console.warn("[perfil] no se pudieron exportar los datos:", e);
+      estado.textContent = e.message || "No se pudo descargar ahora. Probá de nuevo.";
+    } finally {
+      b.disabled = false; b.textContent = "Descargar";
+    }
+  };
+  document.getElementById("b-actualizar").onclick = async (ev) => {
+    const b = ev.currentTarget, estado = document.getElementById("v-estado");
+    b.disabled = true; b.textContent = "Buscando…";
+    try {
+      const r = await buscarActualizacion();
+      estado.textContent = r === "hay" ? "Hay una versión nueva: se está instalando."
+        : r === "al_dia" ? "Tenés la última versión."
+        : "Este navegador no permite buscar actualizaciones a mano.";
+    } catch (e) {
+      console.warn("[perfil] no se pudo buscar la actualización:", e);
+      estado.textContent = "No se pudo buscar ahora. Revisá la conexión.";
+    } finally {
+      b.disabled = false; b.textContent = "Buscar actualización";
+    }
+  };
   verFoto();
   verPlan();
   verTemas();

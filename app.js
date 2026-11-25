@@ -130,6 +130,8 @@ app.use("/api/salud", require("./routes/salud.routes"));
 app.use("/api/actividades", require("./routes/actividades.routes"));
 app.use("/api/cupones", require("./routes/cupones.routes"));
 app.use("/api/nutricion", require("./routes/nutricion.routes"));
+app.use("/api/dia", require("./routes/dia.routes"));
+app.use("/api/exportar", require("./routes/exportar.routes"));
 
 /** Catálogo de planes. Público: se muestra antes de tener cuenta. */
 app.get("/api/planes", (req, res) => res.json(require("./lib/planes").catalogo()));

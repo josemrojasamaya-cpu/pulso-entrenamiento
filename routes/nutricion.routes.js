@@ -103,38 +103,46 @@ async function datosDePersona(id, fecha) {
 
 /* ── Referencia y balance del día ─────────────────────────────────── */
 
+/**
+ * Todo lo de la comida de un día. Lo usan esta pantalla y la de Hoy, para
+ * que las calorías que quedan sean el mismo número en las dos.
+ */
+async function diaNutricion(usuarioId, fecha) {
+    const [persona, comidas] = await Promise.all([
+        datosDePersona(usuarioId, fecha),
+        pool.query(
+            `SELECT id, id_local, momento, nombre, gramos, kcal, proteina_g, carbohidratos_g,
+                    grasa_g, origen, codigo_barras, creada_en
+               FROM comidas WHERE usuario_id = $1 AND fecha = $2::date
+              ORDER BY creada_en`, [usuarioId, fecha])
+    ]);
+
+    const recomendacion = recomendar(persona.entrada, new Date(fecha + "T12:00:00"));
+    const suma = (k) => Math.round(comidas.rows.reduce((t, c) => t + Number(c[k] || 0), 0) * 10) / 10;
+    const consumido = {
+        kcal: suma("kcal"), proteina_g: suma("proteina_g"),
+        carbohidratos_g: suma("carbohidratos_g"), grasa_g: suma("grasa_g")
+    };
+
+    return {
+        fecha,
+        recomendacion,
+        actividad_fuente: persona.fuenteActividad,
+        ejercicio_kcal: persona.ejercicioKcal,
+        consumido,
+        balance: recomendacion.ok
+            ? balanceDia({ objetivo_kcal: recomendacion.objetivo_kcal,
+                           consumido_kcal: consumido.kcal,
+                           ejercicio_kcal: persona.ejercicioKcal })
+            : null,
+        comidas: comidas.rows
+    };
+}
+
 router.get("/dia", async (req, res) => {
     const fecha = fechaValida(req.query.fecha) || new Date().toISOString().slice(0, 10);
     try {
-        const [persona, comidas] = await Promise.all([
-            datosDePersona(req.usuario.id, fecha),
-            pool.query(
-                `SELECT id, id_local, momento, nombre, gramos, kcal, proteina_g, carbohidratos_g,
-                        grasa_g, origen, codigo_barras, creada_en
-                   FROM comidas WHERE usuario_id = $1 AND fecha = $2::date
-                  ORDER BY creada_en`, [req.usuario.id, fecha])
-        ]);
-
-        const recomendacion = recomendar(persona.entrada, new Date(fecha + "T12:00:00"));
-        const suma = (k) => Math.round(comidas.rows.reduce((t, c) => t + Number(c[k] || 0), 0) * 10) / 10;
-        const consumido = {
-            kcal: suma("kcal"), proteina_g: suma("proteina_g"),
-            carbohidratos_g: suma("carbohidratos_g"), grasa_g: suma("grasa_g")
-        };
-
-        res.json({
-            fecha,
-            recomendacion,
-            actividad_fuente: persona.fuenteActividad,
-            ejercicio_kcal: persona.ejercicioKcal,
-            consumido,
-            balance: recomendacion.ok
-                ? balanceDia({ objetivo_kcal: recomendacion.objetivo_kcal,
-                               consumido_kcal: consumido.kcal,
-                               ejercicio_kcal: persona.ejercicioKcal })
-                : null,
-            comidas: comidas.rows
-        });
+        res.json(await diaNutricion(req.usuario.id, fecha));
     } catch (err) {
         responderError(res, err, "NUTRICION dia", "No se pudo armar la referencia del día.");
     }
@@ -260,3 +268,5 @@ router.delete("/plan", async (req, res) => {
 });
 
 module.exports = router;
+module.exports.diaNutricion = diaNutricion;
+module.exports.fechaValida = fechaValida;

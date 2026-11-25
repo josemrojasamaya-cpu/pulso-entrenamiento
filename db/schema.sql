@@ -835,3 +835,22 @@ CREATE TABLE IF NOT EXISTS comidas (
     UNIQUE (usuario_id, id_local)
 );
 CREATE INDEX IF NOT EXISTS comidas_usuario_fecha ON comidas (usuario_id, fecha);
+
+-- ---------------------------------------------------------------------
+--  «¿Cómo amaneciste?» (noviembre de 2026)
+--
+--  Cuatro respuestas de 1 a 5, una vez por día. Con ellas y con el
+--  semáforo de carga (lib/carga.js) se ajusta la rutina de hoy. Se guarda
+--  el puntaje calculado para poder ver la tendencia sin recalcular.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS chequeos (
+    usuario_id  INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    fecha       DATE NOT NULL,
+    sueno       SMALLINT NOT NULL CHECK (sueno BETWEEN 1 AND 5),
+    energia     SMALLINT NOT NULL CHECK (energia BETWEEN 1 AND 5),
+    dolor       SMALLINT NOT NULL CHECK (dolor BETWEEN 1 AND 5),
+    estres      SMALLINT NOT NULL CHECK (estres BETWEEN 1 AND 5),
+    puntaje     SMALLINT NOT NULL CHECK (puntaje BETWEEN 0 AND 100),
+    creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (usuario_id, fecha)
+);
