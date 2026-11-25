@@ -34,6 +34,37 @@ body::before{opacity:.35}
   width:36px; height:36px; border-radius:10px; border:1px solid var(--borde);
   background:var(--gr-850); color:var(--tx2); font-size:17px; cursor:pointer; flex:none;
 }
+/* Botón de la voz: el entrenador que habla se apaga con un toque. */
+.s-top .voz{
+  width:36px; height:36px; border-radius:10px; border:1px solid var(--borde); flex:none;
+  background:var(--gr-850); color:var(--tx3); cursor:pointer; display:grid; place-items:center;
+}
+.s-top .voz.on{color:var(--az); border-color:var(--az); background:var(--az-tenue)}
+/* El micrófono encendido late en rojo: tiene que ser evidente que la
+   aplicación está escuchando, nunca un secreto. */
+.s-top .voz.escuchando{color:#fff; border-color:#e0605c; background:#e0605c;
+  animation:latir 1.6s ease-in-out infinite}
+@keyframes latir{0%,100%{box-shadow:0 0 0 0 rgba(224,96,92,.55)}50%{box-shadow:0 0 0 7px rgba(224,96,92,0)}}
+@media (prefers-reduced-motion:reduce){ .s-top .voz.escuchando{animation:none} }
+
+/* Lo que entendió el entrenador, para que se vea que escuchó bien. */
+.oido-chip{
+  position:fixed; left:50%; bottom:calc(150px + env(safe-area-inset-bottom)); z-index:60;
+  transform:translate(-50%, 12px); opacity:0; pointer-events:none;
+  max-width:calc(100% - 32px); padding:10px 15px; border-radius:14px;
+  background:rgba(14,20,27,.94); border:1px solid var(--borde); color:var(--tx);
+  font-size:13.5px; line-height:1.4; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.45);
+  transition:opacity .2s, transform .2s;
+}
+.oido-chip.visible{opacity:1; transform:translate(-50%, 0)}
+.oido-chip i{display:block; font-style:normal; font-size:12px; color:var(--tx3); margin-bottom:2px}
+.oido-chip.alerta{border-color:#d8973c}
+.fin-eventos{text-align:left; margin-top:16px; padding:13px 15px; border-radius:12px;
+  background:var(--gr-850); border:1px solid var(--borde); font-size:13px; line-height:1.55}
+.fin-eventos b{display:block; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--tx3); margin-bottom:6px}
+.fin-eventos li{margin-left:16px; color:var(--tx2)}
+.s-top .voz svg{width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round}
 .s-top .tit{flex:1; min-width:0}
 .s-top .tit b{display:block; font-size:14px; font-weight:700;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -178,6 +209,10 @@ body::before{opacity:.35}
   <div class="s-top">
     <button class="salir" onclick="salir()" title="Salir">&#10005;</button>
     <div class="tit"><b id="t-nombre">Cargando…</b><span id="t-sub"></span></div>
+    <button class="voz" id="b-oido" onclick="alternarOido()" title="Entrenador que escucha"
+            aria-label="Micrófono: el entrenador te escucha"></button>
+    <button class="voz" id="b-voz" onclick="alternarVoz()" title="Entrenador por voz"
+            aria-label="Entrenador por voz"></button>
     <div class="reloj" id="t-reloj">0:00</div>
   </div>
 
@@ -188,6 +223,10 @@ body::before{opacity:.35}
 
 <script src="almacen.js"></script>
 <script src="comun.js"></script>
+<div class="oido-chip" id="oido-chip" role="status" aria-live="polite"></div>
+<script src="voz.js"></script>
+<script src="oido.js"></script>
+<script src="compartir.js"></script>
 <script>
 const usuario = Sesion.exigir();
 
@@ -205,6 +244,330 @@ let inicioSesion = Date.now();
 let candado = null;          // Wake Lock
 let ultimoDescanso = null;   // segundos que descansó antes de esta serie
 let hechas = [];             // series de la sesión, para el resumen
+
+/* ── Entrenador por voz ───────────────────────────────────────────────
+   Dice qué toca, cuánto descansar y cuándo volver, para no tener que
+   mirar la pantalla con una mancuerna en cada mano. La primera frase sale
+   con el primer toque: antes, los navegadores no dejan hablar. */
+let presentado = -1;         // último ejercicio que la voz ya presentó
+let avisado10 = false;
+
+const ICONO_VOZ_ON  = '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const ICONO_VOZ_OFF = '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m23 9-6 6M17 9l6 6"/></svg>';
+
+function pintarBotonVoz() {
+  const b = document.getElementById("b-voz");
+  if (!b) return;
+  if (!Voz.soportada) { b.style.display = "none"; return; }
+  const on = Voz.activada();
+  b.classList.toggle("on", on);
+  b.innerHTML = on ? ICONO_VOZ_ON : ICONO_VOZ_OFF;
+  b.title = on ? "Voz activada: tocá para silenciarla" : "Voz apagada: tocá para activarla";
+}
+
+function alternarVoz() {
+  const on = Voz.alternar();
+  pintarBotonVoz();
+  if (on) Voz.decir("Entrenador por voz activado.");
+}
+
+/** 90 → "un minuto y 30 segundos". Dicho, "1:30" no se entiende. */
+function duracionHablada(seg) {
+  const m = Math.floor(seg / 60), s = seg % 60;
+  const min = m === 1 ? "un minuto" : `${m} minutos`;
+  if (m === 0) return `${s} segundos`;
+  return s ? `${min} y ${s} segundos` : min;
+}
+
+function anunciarSerie({ conNombre = false, extra = "" } = {}) {
+  const ej = rutina && rutina.ejercicios[iEj];
+  if (!ej) return;
+  const num = Math.min((ej.realizadas || []).length + 1, ej.series);
+  Voz.decir(Voz.fraseSerie(ej, num, {
+    conNombre, posicion: { actual: iEj + 1, total: rutina.ejercicios.length }
+  }) + (extra ? " " + extra : ""));
+  presentado = iEj;
+}
+
+pintarBotonVoz();
+
+/* ── El entrenador que escucha ────────────────────────────────────────
+   Con el micrófono encendido, la persona habla en vez de tocar: «ya
+   terminé», «deme un chance», «no puedo más», «me duele». Qué significa
+   cada frase lo decide oido.js con reglas fijas; acá se decide qué hace
+   la sesión con cada orden según el momento.
+
+   Cada razón para no seguir (dolor, cansancio, peso de más o de menos,
+   ejercicio saltado) queda anotada: se muestra al final y se guarda en el
+   teléfono, para que la próxima rutina pueda tenerla en cuenta. */
+let esperando = null;        // null | "reps" | "confirmar_fin" | "confirmar_saltar"
+let eventos = [];            // lo que la persona le dijo al entrenador
+let pausado = false, restantePausa = 0;
+let chipTimer = null;
+
+const ICONO_MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+
+function pintarBotonOido() {
+  const b = document.getElementById("b-oido");
+  if (!b) return;
+  if (!Oido.soportado) { b.style.display = "none"; return; }
+  b.innerHTML = ICONO_MIC;
+  b.classList.toggle("escuchando", Oido.escuchando());
+  b.title = Oido.escuchando() ? "Te estoy escuchando: tocá para apagar el micrófono" : "Encender el micrófono";
+}
+
+function chip(oido, resultado, tipo = "") {
+  const c = document.getElementById("oido-chip");
+  c.className = "oido-chip visible " + tipo;
+  c.innerHTML = (oido ? `<i>«${esc(oido)}»</i>` : "") + esc(resultado);
+  clearTimeout(chipTimer);
+  chipTimer = setTimeout(() => c.classList.remove("visible"), 3500);
+}
+
+function alternarOido(encender = !Oido.escuchando()) {
+  if (!encender) { Oido.apagar(); pintarBotonOido(); return; }
+  let aceptado = false;
+  try { aceptado = localStorage.getItem("pulso_oido_ok") === "1"; }
+  catch (e) { console.warn("[sesion] no se pudo leer el permiso del micrófono:", e); }
+  if (!aceptado) {
+    const si = confirm(
+      "El entrenador te va a escuchar para que no tengas que tocar la pantalla.\n\n" +
+      "El reconocimiento de voz lo hace el teléfono; en Chrome lo procesa el servicio de Google " +
+      "y necesita internet. Pulso no guarda lo que decís, y el micrófono sólo escucha mientras " +
+      "esta pantalla está abierta y el botón está en rojo.\n\n¿Encender el micrófono?");
+    if (!si) return;
+    try { localStorage.setItem("pulso_oido_ok", "1"); }
+    catch (e) { console.warn("[sesion] no se pudo guardar el permiso del micrófono:", e); }
+  }
+  despertarAudio();
+  Oido.encender({ oir: alOir, cambio: alCambiarOido });
+  pintarBotonOido();
+  Voz.decir("Te escucho. Podés decir: vamos, ya terminé, deme un chance, no puedo más, me duele o saltar.");
+  chip(null, "Te escucho. Probá: «vamos», «ya terminé», «deme un chance», «me duele».");
+}
+
+function alCambiarOido(estado, detalle) {
+  pintarBotonOido();
+  if (detalle) chip(null, detalle, "alerta");
+}
+
+function alOir(alternativas) {
+  const ctx = { fase, esperando };
+  for (const texto of alternativas) {
+    const orden = Oido.interpretar(texto, ctx);
+    if (orden) { ejecutar(orden, texto.trim()); return; }
+  }
+  // Una frase corta que no se entendió probablemente era para el
+  // entrenador; una larga, una conversación con otra persona.
+  const primera = (alternativas[0] || "").trim();
+  if (primera && primera.split(/\s+/).length <= 3) {
+    chip(primera, "No te entendí. Probá «vamos», «ya terminé» o «deme un chance».");
+  }
+}
+
+function registrarEvento(tipo, extra = {}) {
+  const ej = rutina && rutina.ejercicios[iEj];
+  eventos.push({
+    tipo, ejercicio: ej ? ej.nombre : null, ejercicio_id: ej ? ej.ejercicio_id : null,
+    serie: ej ? (ej.realizadas || []).length + 1 : null, hora: new Date().toISOString(), ...extra
+  });
+  // Se guarda en el teléfono junto con la sesión: la próxima rutina y el
+  // servidor podrán leerlo cuando se sincronice.
+  Almacen.guardarDato(`eventos_${hoyISO()}`, eventos)
+    .catch(e => console.warn("[sesion] no se pudo guardar lo que dijo la persona:", e));
+}
+
+function cambiarPeso(pasos, silencioso = false) {
+  const ej = rutina.ejercicios[iEj];
+  const campo = document.getElementById("c-peso");
+  const actual = Number(campo && campo.value) || Number(ej.peso_sugerido) || 0;
+  if (!(actual > 0)) {
+    if (!silencioso) Voz.decir("Este ejercicio va con tu peso corporal.");
+    return actual;
+  }
+  const paso = Oido.pasoDePeso(ej.equipo, actual);
+  const nuevo = Math.max(0, Math.round((actual + pasos * paso) * 10) / 10);
+  ej.peso_sugerido = nuevo;
+  if (campo) campo.value = nuevo;
+  registrarEvento(pasos > 0 ? "mas_peso" : "menos_peso", { de: actual, a: nuevo });
+  if (!silencioso) Voz.decir(nuevo > 0 ? `Listo, ${Voz.kilos(nuevo)} kilos.` : "Sin peso entonces.");
+  chip(null, `${pasos > 0 ? "Subimos" : "Bajamos"} a ${String(nuevo).replace(".", ",")} kg`);
+  return nuevo;
+}
+
+function saltarConVoz() {
+  pararReloj();
+  pausado = false;
+  const hayOtro = iEj < rutina.ejercicios.length - 1;
+  saltarEjercicio();
+  if (hayOtro) { presentado = -1; anunciarSerie({ conNombre: true }); }
+}
+
+/** «No puedo más» con la serie en curso: se guarda lo que salió, como al
+ *  límite, y la siguiente serie va más liviana. Seguir igual después de
+ *  fallar es la receta de una mala técnica. */
+async function terminarSerieAgotado(reps) {
+  const ej = rutina.ejercicios[iEj];
+  if (reps === 0) {
+    cancelarSerie();
+    registrarEvento("no_pudo_ninguna");
+    const nuevo = cambiarPeso(-2, true);
+    Voz.decir(nuevo > 0 ? `No pasa nada. Probemos con ${Voz.kilos(nuevo)} kilos.` : "No pasa nada. Descansá y probá de nuevo.");
+    return;
+  }
+  const peso = Number(document.getElementById("c-peso").value) || 0;
+  registrarEvento("no_pudo_mas", { reps, peso });
+  await terminarSerie();
+  if (peso > 0 && fase === "descansando" && rutina.ejercicios[iEj] === ej) {
+    const paso = Oido.pasoDePeso(ej.equipo, peso);
+    const nuevo = Math.max(paso, Math.round(peso * 0.9 / paso) * paso);
+    ej.peso_sugerido = nuevo;
+    const campo = document.getElementById("c-peso");
+    if (campo) campo.value = nuevo;
+    Voz.decir(`Para la próxima serie bajamos a ${Voz.kilos(nuevo)} kilos.`, { urgente: false });
+  }
+}
+
+function pausarDescanso() {
+  if (fase !== "descansando" || pausado) return;
+  pausado = true;
+  restantePausa = Math.max(3000, finDescanso - Date.now());
+  pararReloj();
+  Voz.decir("Descanso en pausa. Decí vamos cuando estés listo.");
+}
+
+/** Lo que hace la sesión con cada orden, según el momento. */
+function ejecutar(o, oido) {
+  const ej = rutina && rutina.ejercicios[iEj];
+  if (!ej && !["silencio", "dejar_escuchar"].includes(o.accion)) return;
+
+  switch (o.accion) {
+    case "empezar":
+      if (fase === "listo") { empezarSerie(); return chip(oido, "Serie en marcha"); }
+      if (fase === "descansando") { saltarDescanso(); return chip(oido, "Seguimos"); }
+      return;
+
+    case "terminar_serie":
+      if (fase === "trabajando") { terminarSerie(); return chip(oido, "Serie guardada"); }
+      if (fase === "listo") {
+        Voz.decir("Todavía no empezaste la serie. Decí vamos cuando arranques.");
+        return chip(oido, "La serie todavía no había empezado");
+      }
+      return;
+
+    case "reps": {
+      const campo = document.getElementById("c-reps");
+      if (campo) campo.value = o.valor;
+      if (esperando === "reps") {
+        esperando = null;
+        terminarSerieAgotado(o.valor);
+        return chip(oido, `Anoté ${o.valor} repeticiones`);
+      }
+      Voz.decir(`Anoté ${o.valor} repeticiones.`);
+      return chip(oido, `${o.valor} repeticiones`);
+    }
+
+    case "no_puedo":
+      if (fase === "trabajando") {
+        esperando = "reps";
+        const rpe = document.getElementById("c-rpe");
+        if (rpe) rpe.value = "10";
+        Voz.decir("Está bien, paramos acá. ¿Cuántas repeticiones hiciste?");
+        return chip(oido, "Paramos. ¿Cuántas repeticiones hiciste?");
+      }
+      Voz.decir("Si hoy no sale, decí saltar para pasar al siguiente, o menos peso para bajarlo.");
+      return chip(oido, "Podés decir «saltar» o «menos peso»");
+
+    case "dolor":
+      if (fase === "trabajando") cancelarSerie();
+      if (fase === "descansando") pausarDescanso();
+      registrarEvento("dolor", { frase: oido });
+      esperando = "confirmar_saltar";
+      Voz.decir("Paramos. Si es un dolor agudo, punzante o en una articulación, no sigas con este ejercicio. ¿Querés saltarlo? Decí sí o no.");
+      return chip(oido, "Paramos por dolor. ¿Saltamos este ejercicio?", "alerta");
+
+    case "si":
+      if (esperando === "confirmar_saltar") {
+        esperando = null; registrarEvento("saltado_por_dolor"); saltarConVoz();
+        return chip(oido, "Ejercicio saltado");
+      }
+      if (esperando === "confirmar_fin") { esperando = null; terminar(); return chip(oido, "Sesión terminada"); }
+      return;
+
+    case "no":
+      if (esperando === "confirmar_saltar") {
+        esperando = null;
+        const nuevo = cambiarPeso(-2, true);
+        Voz.decir(nuevo > 0
+          ? `Bien. Lo bajamos a ${Voz.kilos(nuevo)} kilos. Ante cualquier dolor, pará.`
+          : "Bien. Seguí con cuidado, y ante cualquier dolor, pará.");
+        return chip(oido, "Seguimos con menos peso");
+      }
+      if (esperando === "confirmar_fin") { esperando = null; Voz.decir("Seguimos entonces."); return chip(oido, "Seguimos"); }
+      return;
+
+    case "detener":
+      if (fase === "trabajando") {
+        cancelarSerie();
+        Voz.decir("Serie detenida. Decí vamos cuando quieras empezarla de nuevo.");
+        return chip(oido, "Serie detenida");
+      }
+      if (fase === "descansando") { pausarDescanso(); return chip(oido, "Descanso en pausa"); }
+      return;
+
+    case "mas_tiempo":
+      if (fase === "descansando") {
+        masDescanso(30); registrarEvento("mas_descanso");
+        Voz.decir("Te doy treinta segundos más.");
+        return chip(oido, "+30 segundos de descanso");
+      }
+      if (fase === "listo") {
+        Voz.decir("Tranquilo, tomate tu tiempo. Decí vamos cuando estés listo.");
+        return chip(oido, "Esperando a que digas «vamos»");
+      }
+      return;
+
+    case "cuanto_falta": {
+      if (fase === "descansando") {
+        const r = pausado ? Math.ceil(restantePausa / 1000) : Math.max(0, Math.ceil((finDescanso - Date.now()) / 1000));
+        Voz.decir(`Te quedan ${duracionHablada(r)} de descanso.`);
+      } else {
+        const s = ej.series - (ej.realizadas || []).length;
+        const e = rutina.ejercicios.length - iEj - 1;
+        Voz.decir(`Te ${s === 1 ? "falta una serie" : `faltan ${s} series`} de este ejercicio` +
+          (e ? ` y ${e === 1 ? "un ejercicio más" : `${e} ejercicios más`}.` : ". Es el último."));
+      }
+      return chip(oido, "Te lo dije en voz alta");
+    }
+
+    case "repetir":
+      anunciarSerie({ conNombre: true });
+      return chip(oido, "Te repetí lo que toca");
+
+    case "mas_peso":  cambiarPeso(+1); return;
+    case "menos_peso": cambiarPeso(-1); return;
+
+    case "saltar":
+      registrarEvento("saltado");
+      saltarConVoz();
+      return chip(oido, "Ejercicio saltado");
+
+    case "terminar_sesion":
+      esperando = "confirmar_fin";
+      Voz.decir("¿Terminamos la sesión por hoy? Decí sí o no.");
+      return chip(oido, "¿Terminamos por hoy? Decí sí o no");
+
+    case "silencio":
+      if (Voz.activada()) { Voz.alternar(); pintarBotonVoz(); }
+      return chip(oido, "Voz apagada. El micrófono sigue escuchando.");
+
+    case "dejar_escuchar":
+      alternarOido(false);
+      return chip(oido, "Micrófono apagado");
+  }
+}
+
+pintarBotonOido();
 
 /* ── Sonido ───────────────────────────────────────────────────────────
    La alarma se genera con el sintetizador del navegador en vez de un
@@ -447,6 +810,10 @@ function empezarSerie() {
   pintarCrono(); pintarPie();
   correr();
   vibrar(30);
+  // Un ejercicio que la voz todavía no presentó se presenta entero; si
+  // ya lo presentó al terminar el descanso, basta con dar la salida.
+  if (presentado !== iEj) anunciarSerie({ conNombre: true, extra: "¡Vamos!" });
+  else Voz.decir("¡Vamos!");
 }
 
 function cancelarSerie() {
@@ -564,7 +931,13 @@ function arrancarDescanso(seg, cambiaEjercicio, creible, comparacion) {
   largoDescanso = seg;
   finDescanso = Date.now() + seg * 1000;
   avisado3 = false;
+  avisado10 = false;
+  pausado = false;
   if (cambiaEjercicio) iEj++;
+
+  const siguiente = rutina.ejercicios[iEj];
+  Voz.decir(`Bien. Descansá ${duracionHablada(seg)}.` +
+    (cambiaEjercicio && siguiente ? ` Lo que sigue: ${siguiente.nombre}.` : ""));
 
   pintar();
 
@@ -580,12 +953,26 @@ function arrancarDescanso(seg, cambiaEjercicio, creible, comparacion) {
 }
 
 function masDescanso(seg) {
+  // Si el descanso estaba en pausa, se retoma con el tiempo que quedaba.
+  if (pausado) {
+    pausado = false;
+    finDescanso = Date.now() + restantePausa + seg * 1000;
+    avisado3 = false;
+    avisado10 = (finDescanso - Date.now()) <= 10000;
+    correr();
+    return;
+  }
   finDescanso += seg * 1000;
   if (finDescanso < Date.now() + 3000) finDescanso = Date.now() + 3000;
   avisado3 = false;
+  avisado10 = (finDescanso - Date.now()) <= 10000;
 }
 
-function saltarDescanso() { finDescanso = Date.now(); }
+function saltarDescanso() {
+  // En pausa el reloj está quieto: hay que cerrar el descanso a mano.
+  if (pausado) { pausado = false; terminarDescanso(); return; }
+  finDescanso = Date.now();
+}
 
 function terminarDescanso() {
   pararReloj();
@@ -595,6 +982,8 @@ function terminarDescanso() {
   pitar(3, 880);
   vibrar([90, 70, 90, 70, 140]);
   pintar();
+  // Se presenta lo que toca, con el nombre si es un ejercicio nuevo.
+  anunciarSerie({ conNombre: presentado !== iEj });
 }
 
 /* ── Reloj ────────────────────────────────────────────────────────── */
@@ -629,6 +1018,10 @@ function correr() {
       const caja = document.querySelector(".crono");
       if (caja) caja.classList.toggle("pocos", resta <= 5);
 
+      // A los diez segundos, la voz avisa para ir preparándose.
+      if (resta <= 10 && resta > 3 && !avisado10 && largoDescanso >= 30) {
+        avisado10 = true; Voz.decir("Diez segundos.");
+      }
       // Aviso a los tres segundos, para levantarse antes de que suene.
       if (resta <= 3 && resta > 0 && !avisado3) { avisado3 = true; pitar(1, 520); }
       if (resta <= 0) terminarDescanso();
@@ -666,8 +1059,30 @@ function abrirMusica(e, esquema, web) {
   return false;
 }
 
+/** Lo que la persona le dijo al entrenador, en el resumen final. El dolor
+ *  va primero y con su recomendación: es lo único de la lista que puede
+ *  necesitar algo más que entrenar distinto la próxima vez. */
+function pintarEventos() {
+  if (!eventos.length) return "";
+  const dolor = [...new Set(eventos.filter(e => e.tipo === "dolor").map(e => e.ejercicio))];
+  const agotado = [...new Set(eventos.filter(e => e.tipo === "no_pudo_mas" || e.tipo === "no_pudo_ninguna").map(e => e.ejercicio))];
+  const saltados = [...new Set(eventos.filter(e => e.tipo === "saltado" || e.tipo === "saltado_por_dolor").map(e => e.ejercicio))];
+  const bajado = [...new Set(eventos.filter(e => e.tipo === "menos_peso").map(e => e.ejercicio))];
+  const subido = [...new Set(eventos.filter(e => e.tipo === "mas_peso").map(e => e.ejercicio))];
+  const lista = (v) => v.map(esc).join(", ");
+  const items = [];
+  if (dolor.length) items.push(`Paraste por dolor en ${lista(dolor)}. Si se repite o no se va en un par de días, consultá a un profesional.`);
+  if (agotado.length) items.push(`Llegaste al límite en ${lista(agotado)}: la próxima vez ese peso se ajusta.`);
+  if (saltados.length) items.push(`Saltaste ${lista(saltados)}.`);
+  if (bajado.length) items.push(`Bajaste el peso en ${lista(bajado)}.`);
+  if (subido.length) items.push(`Subiste el peso en ${lista(subido)}: buena señal.`);
+  if (!items.length) return "";
+  return `<div class="fin-eventos"><b>Lo que le dijiste al entrenador</b><ul>${items.map(i => `<li>${i}</li>`).join("")}</ul></div>`;
+}
+
 function salir() {
   if (hechas.length > 0 && !confirm("Vas a salir con la sesión a medias. Lo registrado ya está guardado. ¿Salir?")) return;
+  if (Oido.escuchando()) Oido.apagar();
   location.href = "/hoy.html";
 }
 
@@ -675,9 +1090,11 @@ function salir() {
 
 async function terminar() {
   pararReloj();
-  if (candado) { try { candado.release(); } catch (e) {} candado = null; }
+  if (candado) { try { candado.release(); } catch (e) { console.warn("[sesion]", e); } candado = null; }
   pitar(4, 990);
   vibrar([120, 80, 120, 80, 200]);
+  Voz.decir("Sesión terminada. ¡Excelente trabajo!");
+  if (Oido.escuchando()) { Oido.apagar(); pintarBotonOido(); }
 
   const minutos = Math.round((Date.now() - inicioSesion) / 60000);
   const totalSeries = hechas.length;
@@ -705,16 +1122,49 @@ async function terminar() {
       ${rapidas > 0 ? `<div class="veredicto mejor">
         Fuiste más rápido que de costumbre en ${rapidas} ${rapidas === 1 ? "serie" : "series"}.
         Eso es progreso aunque el peso no haya subido.</div>` : ""}
+      ${pintarEventos()}
       <p style="font-size:12.5px; color:var(--tx3); margin-top:16px; line-height:1.6">
         Todo quedó guardado en tu teléfono y se sube solo cuando haya señal.
       </p>
     </div>`;
 
   document.getElementById("pie").innerHTML = `
-    <a class="btn" href="/progreso.html" style="display:block; text-align:center">Ver mi progreso</a>
-    <div class="fila-b"><button onclick="location.href='/hoy.html'">Volver a Hoy</button></div>`;
+    <button class="btn" id="b-compartir" style="width:100%">Compartir mi sesión</button>
+    <div class="fila-b">
+      <button onclick="location.href='/progreso.html'">Ver mi progreso</button>
+      <button onclick="location.href='/hoy.html'">Volver a Hoy</button>
+    </div>`;
 
-  Almacen.sincronizar().catch(() => {});
+  // La tarjeta para las historias: el momento en que alguien termina una
+  // sesión es cuando más ganas tiene de mostrarlo.
+  const ejercicios = rutina ? rutina.ejercicios.filter(e => (e.realizadas || []).length > 0).length : 0;
+  document.getElementById("b-compartir").onclick = async (ev) => {
+    const b = ev.currentTarget;
+    b.disabled = true; b.textContent = "Armando la imagen…";
+    try {
+      await Compartir.compartir({
+        etiqueta: "Sesión completada",
+        titulo: rutina && rutina.nombre ? rutina.nombre : "Entrenamiento",
+        subtitulo: `${diaSemana(hoyISO())} ${fecha(hoyISO(), false)}`,
+        datos: [
+          { v: minutos, t: "minutos" },
+          { v: totalSeries, t: "series" },
+          { v: ejercicios, t: ejercicios === 1 ? "ejercicio" : "ejercicios" },
+          { v: Math.round(trabajado / 60), t: "min de trabajo" }
+        ],
+        frase: rapidas > 0
+          ? `Más rápido que de costumbre en ${rapidas} ${rapidas === 1 ? "serie" : "series"}.`
+          : "Un día más, una sesión más."
+      }, "pulso-sesion.jpg");
+    } catch (e) {
+      console.warn("[sesion] no se pudo compartir:", e);
+      alert("No se pudo armar la imagen. Probá de nuevo.");
+    } finally {
+      b.disabled = false; b.textContent = "Compartir mi sesión";
+    }
+  };
+
+  Almacen.sincronizar().catch(e => console.warn("[sesion]", e));
 }
 
 arrancar();
