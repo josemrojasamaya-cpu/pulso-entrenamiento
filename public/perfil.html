@@ -542,7 +542,7 @@ async function verTemas() {
   try {
     const p = await api("/cupones/mi-plan");
     alDia = p.vigente && p.plan !== "gratis";
-  } catch (e) {}
+  } catch (e) { console.warn("[perfil]", e); }
 
   const actual = t.guardado();
 
@@ -618,7 +618,7 @@ async function verFondos() {
   try {
     const p = await api("/cupones/mi-plan");
     alDia = p.vigente && p.plan !== "gratis";
-  } catch (e) {}
+  } catch (e) { console.warn("[perfil]", e); }
 
   const cols = T.TEMAS[T.guardado()].c;
   const actual = F.guardado();

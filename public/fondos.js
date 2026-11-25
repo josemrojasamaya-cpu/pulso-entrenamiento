@@ -217,7 +217,7 @@ const Fondos = {
     },
 
     elegir(codigo) {
-        try { localStorage.setItem("pulso_fondo", codigo); } catch (e) {}
+        try { localStorage.setItem("pulso_fondo", codigo); } catch (e) { console.warn("[fondos]", e); }
         if (window.Temas) window.Temas.aplicar(window.Temas.guardado());
     }
 };

@@ -317,7 +317,7 @@ function pintarGPS() {
 
 async function trabar() {
   if (!("wakeLock" in navigator)) return;
-  try { candadoAct = await navigator.wakeLock.request("screen"); } catch (e) {}
+  try { candadoAct = await navigator.wakeLock.request("screen"); } catch (e) { console.warn("[actividad]", e); }
 }
 
 function correrAct() {
@@ -494,11 +494,11 @@ function pararTodo() {
   clearInterval(tickAct); tickAct = null;
   // Leaflet deja escuchas de eventos vivas si no se le avisa. Sin esto,
   // empezar y terminar cinco actividades deja cinco mapas en memoria.
-  if (mapaVivo) { try { mapaVivo.soltar(); } catch (e) {} mapaVivo = null; }
+  if (mapaVivo) { try { mapaVivo.soltar(); } catch (e) { console.warn("[actividad]", e); } mapaVivo = null; }
   const cuerpo = document.querySelector(".va-cuerpo");
   if (cuerpo) cuerpo.classList.remove("con-mapa");
   if (vigia !== null) { navigator.geolocation.clearWatch(vigia); vigia = null; }
-  if (candadoAct) { try { candadoAct.release(); } catch (e) {} candadoAct = null; }
+  if (candadoAct) { try { candadoAct.release(); } catch (e) { console.warn("[actividad]", e); } candadoAct = null; }
   corriendo = false;
 }
 
@@ -631,7 +631,7 @@ async function verUna(id) {
       </div>
     </div>`);
   if (rec && rec.length >= 3) {
-    setTimeout(() => { try { Mapa.recorrido("mapa-det", rec); } catch (e) {} }, 60);
+    setTimeout(() => { try { Mapa.recorrido("mapa-det", rec); } catch (e) { console.warn("[actividad]", e); } }, 60);
   }
   window.scrollTo({ top: document.getElementById("detalle").offsetTop - 70, behavior: "smooth" });
 }
@@ -646,7 +646,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.getElementById("vivo").classList.contains("on")) cerrar();
 });
 
-pintarEstructura("salud");
+pintarEstructura("entrenar");
 verDeportes().then(verHistorial);
 </script>
 </body>

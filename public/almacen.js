@@ -173,7 +173,7 @@ const Almacen = {
         };
         await tx("pendientes", "readwrite", s => s.put(registro));
 
-        this.sincronizar().catch(() => {});
+        this.sincronizar().catch(e => console.warn("[almacen]", e));
         return registro;
     },
 
@@ -249,7 +249,7 @@ const Almacen = {
             // llamó primero.
             if (this._pedidoPendiente) {
                 this._pedidoPendiente = false;
-                setTimeout(() => this.sincronizar().catch(() => {}), 0);
+                setTimeout(() => this.sincronizar().catch(e => console.warn("[almacen]", e)), 0);
             }
         }
     },
@@ -396,18 +396,18 @@ const Almacen = {
      * teléfono viera la rutina del anterior.
      */
     async cerrarSesion() {
-        const quedan = await this.cuantasPendientes().catch(() => 0);
+        const quedan = await this.cuantasPendientes().catch(e => (console.warn("[almacen]", e), 0));
 
-        await tx("rutinas", "readwrite", s => s.clear()).catch(() => {});
-        await tx("cache", "readwrite", s => s.clear()).catch(() => {});
+        await tx("rutinas", "readwrite", s => s.clear()).catch(e => console.warn("[almacen]", e));
+        await tx("cache", "readwrite", s => s.clear()).catch(e => console.warn("[almacen]", e));
 
         // Las respuestas de la API guardadas por el service worker se
         // indexan sólo por dirección, así que son las mismas para
         // cualquiera que use el teléfono.
         if (window.caches) {
-            const claves = await caches.keys().catch(() => []);
+            const claves = await caches.keys().catch(e => (console.warn("[almacen]", e), []));
             await Promise.all(claves.filter(k => k.includes("datos")).map(k => caches.delete(k)))
-                .catch(() => {});
+                .catch(e => console.warn("[almacen]", e));
         }
 
         this._sesionRechazada = false;
@@ -417,7 +417,7 @@ const Almacen = {
     /** Borra absolutamente todo. Sólo para depurar. */
     async vaciar() {
         for (const almacen of ["pendientes", "rutinas", "cache"]) {
-            await tx(almacen, "readwrite", s => s.clear()).catch(() => {});
+            await tx(almacen, "readwrite", s => s.clear()).catch(e => console.warn("[almacen]", e));
         }
     }
 };
@@ -436,9 +436,9 @@ window.Almacen = Almacen;
 window.addEventListener("online", () => {
     Almacen.sincronizar()
         .then(r => { if (typeof window.alSincronizar === "function") window.alSincronizar(r); })
-        .catch(() => {});
+        .catch(e => console.warn("[almacen]", e));
 });
 
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) Almacen.sincronizar().catch(() => {});
+    if (!document.hidden) Almacen.sincronizar().catch(e => console.warn("[almacen]", e));
 });

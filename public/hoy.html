@@ -225,7 +225,7 @@ async function cargar() {
  * por falta de señal.
  */
 async function reintentarCierrePendiente() {
-  const id = await Almacen.leerDato("rutina_por_completar").catch(() => null);
+  const id = await Almacen.leerDato("rutina_por_completar").catch(e => (console.warn("[hoy]", e), null));
   if (!id) return;
   try {
     await api(`/entrenamiento/rutina/${id}/estado`, { method: "POST", body: { estado: "completada" } });
@@ -303,6 +303,19 @@ function pintar(avisos = []) {
       <a href="/actividad.html" style="display:block; text-align:center; margin-top:14px;
          font-size:12.5px; color:var(--tx3); text-decoration:none">
         ¿Saliste a correr, a la bici o a otra cosa? <span style="color:var(--az)">Registralo acá</span>
+      </a>
+    </div>
+
+    <!-- El resto del día. Salud salió de la barra inferior cuando entró
+         Comida: se abre desde acá, que es donde se mira el día entero. -->
+    <div class="atajos">
+      <a href="/comida.html" class="atajo">
+        <span class="ic" style="--c:var(--ac)"><svg viewBox="0 0 24 24">${ICONOS.comida}</svg></span>
+        <span><b>Comida de hoy</b><small>Referencia y balance</small></span>
+      </a>
+      <a href="/salud.html" class="atajo">
+        <span class="ic" style="--c:#38b6d8"><svg viewBox="0 0 24 24">${ICONOS.salud}</svg></span>
+        <span><b>Agua y sueño</b><small>Y tus dispositivos</small></span>
       </a>
     </div>
 
@@ -704,7 +717,7 @@ async function terminar() {
   const btn = document.getElementById("btn-fin");
   btn.disabled = true; btn.textContent = "Guardando…";
   try {
-    await Almacen.sincronizar().catch(() => {});
+    await Almacen.sincronizar().catch(e => console.warn("[hoy]", e));
     await api(`/entrenamiento/rutina/${rutina.id}/estado`, {
       method: "POST", body: { estado: "completada" }
     });
@@ -716,7 +729,7 @@ async function terminar() {
       // Antes el botón decía que se marcaría y no había ninguna cola
       // detrás: la sesión quedaba pendiente para siempre, y con ella los
       // puntos, la racha y la constancia.
-      await Almacen.guardarDato("rutina_por_completar", rutina.id).catch(() => {});
+      await Almacen.guardarDato("rutina_por_completar", rutina.id).catch(e => console.warn("[hoy]", e));
       btn.textContent = "Se marcará al recuperar señal";
       btn.disabled = false;
       return;

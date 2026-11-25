@@ -5,6 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1620">
 <title>Pulso · Entrenamiento adaptativo</title>
+<meta name="description" content="Pulso arma la rutina de cada día según tus medidas, tus condiciones de salud y tu objetivo. Funciona sin conexión. Creada y fundada por Jose Miguel Rojas Amaya.">
+<meta name="author" content="Jose Miguel Rojas Amaya">
+<meta name="creator" content="Jose Miguel Rojas Amaya">
+<!-- Vista previa al compartir el enlace (WhatsApp, LinkedIn, Facebook).
+     Las direcciones van completas: con una ruta relativa, WhatsApp no
+     encuentra la imagen y el enlace sale pelado. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pulso">
+<meta property="og:title" content="Pulso · Tu entrenador, en el teléfono">
+<meta property="og:description" content="La rutina de cada día, armada según tu cuerpo y tu salud. Creada por Jose Miguel Rojas Amaya.">
+<meta property="og:url" content="https://pulso-82j1.onrender.com/">
+<meta property="og:image" content="https://entrenapulso.netlify.app/compartir.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Datos estructurados: le dicen a Google, en su propio idioma, qué es
+     esta aplicación y quién la creó y la fundó. Es lo que permite que una
+     búsqueda del nombre del creador termine en Pulso, y al revés. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Pulso",
+      "url": "https://pulso-82j1.onrender.com/",
+      "applicationCategory": "HealthApplication",
+      "operatingSystem": "Android, Web",
+      "inLanguage": "es",
+      "description": "Entrenador adaptativo: genera la rutina de cada día según las medidas, las condiciones de salud y el objetivo de cada persona. Funciona sin conexión.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@id": "https://josemrojas.netlify.app/#jose" },
+      "creator": { "@id": "https://josemrojas.netlify.app/#jose" },
+      "publisher": { "@id": "https://entrenapulso.netlify.app/#pulso" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://entrenapulso.netlify.app/#pulso",
+      "name": "Pulso",
+      "url": "https://entrenapulso.netlify.app/",
+      "logo": "https://entrenapulso.netlify.app/icono-512.png",
+      "founder": { "@id": "https://josemrojas.netlify.app/#jose" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://josemrojas.netlify.app/#jose",
+      "name": "Jose Miguel Rojas Amaya",
+      "jobTitle": "Desarrollador web, creador y fundador de Pulso",
+      "url": "https://josemrojas.netlify.app",
+      "sameAs": ["https://github.com/josemrojasamaya-cpu"],
+      "nationality": { "@type": "Country", "name": "Costa Rica" }
+    }
+  ]
+}
+</script>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icono.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +70,9 @@
 <script src="temas.js"></script>
 <style>
 body{padding-bottom:0; min-height:100dvh}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+#acceso, #demo, #fundador{scroll-margin-top:14px}
 /* En la portada el velo general se levanta: es donde la figura manda. */
 body::after{background:linear-gradient(180deg,
   rgba(6,10,16,.28) 0%, rgba(6,10,16,.2) 42%,
@@ -132,28 +190,112 @@ body::after{background:linear-gradient(180deg,
 .roles .rol b{display:block; font-size:13.5px; font-weight:700}
 .roles .rol small{display:block; font-size:11px; color:var(--tx3); margin-top:2px}
 
-/* Firma del creador */
+/* ── Botones de la portada ────────────────────────────────────────
+   En el teléfono, el formulario queda después de seis tarjetas. Quien
+   abre la aplicación instalada viene a entrar, no a leer: estos dos
+   botones lo llevan directo, sin tener que recorrer toda la pantalla. */
+.cta-portada{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:0 0 6px}
+.cta-portada a{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-width:150px; padding:14px 22px; border-radius:12px; text-decoration:none;
+  font-weight:700; font-size:15px; transition:.18s;
+}
+.cta-portada .principal{
+  background:linear-gradient(160deg,var(--az),var(--az-2)); color:#fff;
+  box-shadow:0 10px 26px -10px rgba(61,127,214,.85);
+}
+.cta-portada .principal:hover{transform:translateY(-1px)}
+.cta-portada .segundo{
+  background:rgba(19,25,32,.78); color:var(--tx); border:1px solid var(--borde);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+.cta-portada .segundo:hover{border-color:var(--az)}
+
+/* ── Firma del creador y fundador ─────────────────────────────────── */
 .firma{
-  display:inline-flex; align-items:center; gap:13px; margin:26px 0 4px;
-  padding:11px 20px 11px 12px; border-radius:40px; text-decoration:none;
-  background:var(--gr-850); border:1px solid var(--borde);
+  display:inline-flex; align-items:center; gap:14px; margin:28px 0 30px;
+  padding:12px 24px 12px 12px; border-radius:46px; text-decoration:none;
+  background:linear-gradient(135deg,rgba(61,127,214,.16),rgba(19,25,32,.86) 60%);
+  border:1px solid rgba(61,127,214,.45);
+  box-shadow:0 10px 30px -14px rgba(61,127,214,.6);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
   transition:.2s; color:inherit;
 }
 .firma:hover{border-color:var(--az); transform:translateY(-1px)}
 .firma .ini{
-  width:40px; height:40px; border-radius:50%; flex:none; display:grid; place-items:center;
+  width:46px; height:46px; border-radius:50%; flex:none; display:grid; place-items:center;
   background:linear-gradient(150deg,var(--az),var(--az-2)); color:#fff;
-  font-weight:800; font-size:14.5px; letter-spacing:.5px;
+  font-weight:800; font-size:16px; letter-spacing:.5px;
+  box-shadow:0 0 0 3px rgba(61,127,214,.22);
 }
 .firma .tx{display:flex; flex-direction:column; line-height:1.3; text-align:left}
-.firma .tx b{font-size:15px; font-weight:700; letter-spacing:-.2px; color:var(--tx)}
-.firma .tx i{font-style:normal; font-size:11.5px; color:var(--tx3); margin-top:1px}
+.firma .tx small{font-size:10.5px; font-weight:800; letter-spacing:1.4px; color:#8fbdf0;
+  text-transform:uppercase; margin-bottom:2px}
+.firma .tx b{font-size:16.5px; font-weight:800; letter-spacing:-.2px; color:var(--tx)}
+.firma .tx i{font-style:normal; font-size:12px; color:var(--tx2); margin-top:1px}
 @media(max-width:560px){
-  .firma{padding:10px 17px 10px 10px; gap:11px}
-  .firma .ini{width:36px; height:36px; font-size:13px}
-  .firma .tx b{font-size:14px}
+  .firma{padding:10px 18px 10px 10px; gap:12px}
+  .firma .ini{width:40px; height:40px; font-size:14px}
+  .firma .tx b{font-size:15px}
+  .firma .tx small{font-size:9.5px}
   .firma .tx i{font-size:11px}
 }
+
+/* ── Quién está detrás ────────────────────────────────────────────── */
+.fundador{padding:8px 22px 46px; display:flex; justify-content:center}
+.fundador .tarjeta{
+  width:100%; max-width:640px; border-radius:18px; padding:28px 26px;
+  background:linear-gradient(160deg,rgba(22,38,60,.85),rgba(19,25,32,.9));
+  border:1px solid var(--borde); display:flex; gap:20px; align-items:flex-start;
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+.fundador .foto{
+  width:72px; height:72px; border-radius:20px; flex:none; display:grid; place-items:center;
+  background:linear-gradient(150deg,var(--az),var(--az-2)); color:#fff;
+  font-weight:900; font-size:25px; letter-spacing:1px;
+  box-shadow:0 12px 30px -12px rgba(61,127,214,.8);
+}
+.fundador .etq{font-size:11px; font-weight:800; letter-spacing:1.4px; color:#8fbdf0;
+  text-transform:uppercase}
+.fundador h2{font-size:21px; font-weight:800; letter-spacing:-.4px; margin:3px 0 10px}
+.fundador p{color:var(--tx2); font-size:14px; line-height:1.65}
+.fundador p + p{margin-top:10px}
+.fundador .enlaces{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+.fundador .enlaces a{
+  padding:8px 14px; border-radius:9px; font-size:13px; font-weight:650;
+  text-decoration:none; color:var(--tx); background:var(--gr-850);
+  border:1px solid var(--borde); transition:.15s;
+}
+.fundador .enlaces a:hover{border-color:var(--az)}
+@media(max-width:560px){
+  .fundador .tarjeta{flex-direction:column; padding:24px 20px; gap:14px}
+  .fundador .foto{width:60px; height:60px; font-size:21px; border-radius:17px}
+}
+.pie .creditos{display:block; margin-top:6px; color:var(--tx2)}
+.pie .creditos b{color:var(--tx); font-weight:700}
+
+/* ── Temas claros (Hielo, Arena) ──────────────────────────────────────
+   La portada tenía el velo y varias superficies escritos como negro
+   fijo. Con una paleta clara el texto se vuelve oscuro, y quedaba texto
+   oscuro sobre un velo oscuro: el título de las cuentas de demostración
+   no se leía en absoluto. Acá todo pasa a las variables del tema. */
+html[data-claro="1"] body::after{
+  background:linear-gradient(180deg, var(--velo-1) 0%, var(--velo-2) 50%, var(--velo-3) 100%);
+}
+html[data-claro="1"] .portada::after{
+  background:radial-gradient(ellipse 60% 40% at 50% 28%,
+    var(--velo-3) 0%, var(--velo-1) 62%, transparent 100%);
+}
+html[data-claro="1"] .marca-grande b{
+  background:none; -webkit-text-fill-color:currentColor; color:var(--tx);
+}
+html[data-claro="1"] .cap,
+html[data-claro="1"] .cta-portada .segundo,
+html[data-claro="1"] .fundador .tarjeta{background:var(--vidrio)}
+html[data-claro="1"] .firma{background:var(--vidrio); border-color:var(--az)}
+html[data-claro="1"] .firma .tx small,
+html[data-claro="1"] .fundador .etq{color:var(--az)}
+html[data-claro="1"] .demo>b{color:var(--tx2)}
 </style>
 </head>
 <body>
@@ -176,11 +318,17 @@ body::after{background:linear-gradient(180deg,
        qué hace la aplicación, que es el momento en que a alguien le
        importa quién la hizo. Y va contenida: una firma que grita tapa lo
        que firma. -->
-  <a class="firma" href="https://josemrojas.netlify.app" target="_blank" rel="noopener">
+  <div class="cta-portada">
+    <a class="principal" href="#acceso">Entrar</a>
+    <a class="segundo" href="#demo">Probar sin cuenta</a>
+  </div>
+
+  <a class="firma" href="#fundador">
     <span class="ini">JM</span>
     <span class="tx">
+      <small>Creador y fundador</small>
       <b>Jose Miguel Rojas Amaya</b>
-      <i>Desarrollador y creador de Pulso</i>
+      <i>Desarrollador · Costa Rica</i>
     </span>
   </a>
 
@@ -218,7 +366,7 @@ body::after{background:linear-gradient(180deg,
   </div>
 </section>
 
-<section class="acceso">
+<section class="acceso" id="acceso">
   <div class="caja">
 
     <div class="solapas">
@@ -318,7 +466,7 @@ body::after{background:linear-gradient(180deg,
          están porque nadie paga una suscripción sin ver antes qué hace
          la aplicación, y estos cuatro muestran lo que la separa de las
          demás -que la rutina cambia de verdad segun quien seas. -->
-    <div class="demo">
+    <div class="demo" id="demo">
       <b>Mirá cómo funciona antes de registrarte</b>
       <p>Cuatro personas distintas. La rutina que genera para cada una no se parece en nada.</p>
       <div class="demo-fila">
@@ -339,9 +487,36 @@ body::after{background:linear-gradient(180deg,
   </div>
 </section>
 
+<!-- Quién está detrás. Una aplicación de salud pide confianza, y la
+     confianza se le da a una persona con nombre, no a un logo. -->
+<section class="fundador" id="fundador">
+  <div class="tarjeta">
+    <div class="foto" aria-hidden="true">JM</div>
+    <div>
+      <span class="etq">Creador y fundador</span>
+      <h2>Jose Miguel Rojas Amaya</h2>
+      <p>
+        Desarrollador costarricense. Fundó Pulso y lo construyó completo: el motor
+        que arma cada rutina, las reglas de seguridad para once condiciones de salud,
+        el trabajo sin señal y cada pantalla que estás viendo.
+      </p>
+      <p>
+        Lo hizo porque casi todas las aplicaciones de gimnasio son un cuaderno: te
+        dejan anotar, pero no te dicen qué hacer. Pulso decide, como un entrenador.
+      </p>
+      <div class="enlaces">
+        <a href="https://josemrojas.netlify.app" target="_blank" rel="noopener">Portafolio</a>
+        <a href="https://github.com/josemrojasamaya-cpu" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/josemrojasamaya-cpu/pulso-entrenamiento" target="_blank" rel="noopener">Código de Pulso</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div class="pie">
   <a href="terminos.html">Términos y condiciones</a> ·
   <a href="https://entrenapulso.netlify.app">entrenapulso.netlify.app</a>
+  <span class="creditos">© 2026 Pulso · Creado y fundado por <b>Jose Miguel Rojas Amaya</b> · Hecho en Costa Rica</span>
 </div>
 
 <script src="almacen.js"></script>
@@ -359,6 +534,24 @@ function elegirRol(b) {
 }
 const msg = document.getElementById("msg");
 const aviso = (t, tipo) => { msg.innerHTML = `<div class="aviso ${tipo}">${esc(t)}</div>`; };
+
+/* Si el servidor no llega a la base, se dice apenas se abre la pantalla.
+   Antes la persona escribía su contraseña, tocaba Entrar y no pasaba
+   nada, o le decía que la contraseña estaba mal: lo lógico era pensar que
+   el problema era suyo. El aviso va arriba del formulario, donde se lee. */
+const avisoEstado = document.createElement("div");
+avisoEstado.style.marginBottom = "16px";
+document.querySelector(".acceso .caja").prepend(avisoEstado);
+fetch("/api/salud", { cache: "no-store" })
+  .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok, d })))
+  .then(({ ok, d }) => {
+    if (!ok && d.base_de_datos === "sin conexión") {
+      avisoEstado.innerHTML = `<div class="aviso alerta"><b>Pulso está en mantenimiento.</b>
+        El servidor no logra conectarse con la base de datos, así que por ahora no se puede
+        entrar ni crear cuentas. Lo que tengas guardado en el teléfono no se pierde.</div>`;
+    }
+  })
+  .catch(e => console.warn("[login] no se pudo consultar el estado del servidor:", e));
 
 function verPanel(cual) {
   for (const p of ["entrar", "crear"]) {
@@ -479,7 +672,7 @@ function entrarDemo(u) {
    hasta el primer acceso con éxito. */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(e => console.warn("[sw] no se pudo registrar el service worker:", e));
   });
 }
 </script>

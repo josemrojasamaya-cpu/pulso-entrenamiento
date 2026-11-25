@@ -10,7 +10,7 @@ const Sesion = {
     // esperando porque la anterior había vencido, salen ahora.
     if (window.Almacen) {
       Almacen.reanudar();
-      Almacen.sincronizar().catch(() => {});
+      Almacen.sincronizar().catch(e => console.warn("[comun]", e));
     }
   },
   token()   { return localStorage.getItem("pulso_token"); },
@@ -29,7 +29,7 @@ const Sesion = {
    */
   async cerrar() {
     if (window.Almacen) {
-      const pendientes = await Almacen.cerrarSesion().catch(() => 0);
+      const pendientes = await Almacen.cerrarSesion().catch(e => (console.warn("[comun]", e), 0));
       if (pendientes > 0) {
         const seguir = confirm(
           `Tenés ${pendientes} serie${pendientes === 1 ? "" : "s"} sin enviar al servidor.\n\n` +
@@ -182,7 +182,9 @@ const NOMBRE_GRUPO = {
 /* ── Estructura compartida ────────────────────────────────────────── */
 
 const ICONOS = {
-  hoy:      '<path d="M3 9h18M7 3v4M17 3v4M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
+  hoy:      '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  entrenar: '<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>',
+  comida:   '<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-1.7 0-3 2.2-3 5s1.3 4 3 4v9"/>',
   medidas:  '<path d="M2 8h20v8H2zM6 8v3M10 8v5M14 8v3M18 8v5"/>',
   progreso: '<path d="M3 3v18h18M7 15l4-5 3 3 5-7"/>',
   ranking:  '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
@@ -237,14 +239,17 @@ function pintarEstructura(activo) {
   if (tabs) {
     // Cinco pestañas es el techo en un teléfono: con seis, cada una
     // queda tan angosta que el texto no entra y se toca la de al lado.
-    // El ranking general vive dentro de Grupos, que es donde la
-    // comparación tiene sentido — competir con desconocidos motiva
-    // mucho menos que competir con tu gente.
+    //
+    // Rediseño de noviembre de 2026: las cinco son las de una aplicación
+    // de salud completa —el día, el entrenamiento, la comida, el progreso
+    // y la persona—. Salud (agua, sueño, dispositivos) se abre desde Hoy,
+    // que es donde se mira el día; Grupos y el ranking, desde Progreso,
+    // que es donde la comparación tiene sentido.
     const enlaces = [
       { id:"hoy",      txt:"Hoy",      href:"hoy.html" },
-      { id:"salud",    txt:"Salud",    href:"salud.html" },
+      { id:"entrenar", txt:"Entrenar", href:"actividad.html" },
+      { id:"comida",   txt:"Comida",   href:"comida.html" },
       { id:"progreso", txt:"Progreso", href:"progreso.html" },
-      { id:"grupos",   txt:"Grupos",   href:"grupos.html" },
       { id:"perfil",   txt:"Perfil",   href:"perfil.html" }
     ];
     tabs.innerHTML = enlaces.map(e => `
@@ -296,8 +301,8 @@ function vigilarConexion() {
   async function refrescar() {
     if (!window.Almacen) { barra.classList.remove("visible"); return; }
 
-    const pendientes = await Almacen.cuantasPendientes().catch(() => 0);
-    const rechazadas = await Almacen.rechazadas().catch(() => []);
+    const pendientes = await Almacen.cuantasPendientes().catch(e => (console.warn("[comun]", e), 0));
+    const rechazadas = await Almacen.rechazadas().catch(e => (console.warn("[comun]", e), []));
 
     // Lo rechazado va primero: es lo único que exige que la persona
     // haga algo. Antes se borraba en silencio y nadie se enteraba.
@@ -337,7 +342,7 @@ function vigilarConexion() {
    */
   async function latido() {
     if (navigator.onLine && window.Almacen) {
-      const r = await Almacen.sincronizar().catch(() => null);
+      const r = await Almacen.sincronizar().catch(e => (console.warn("[comun]", e), null));
       if (r && (r.enviadas > 0 || r.rechazadas > 0)) await refrescar();
     }
     await refrescar();
@@ -362,7 +367,7 @@ async function mostrarRechazadas(lista) {
     "Anotalas de nuevo con los valores correctos.\n\n¿Descartarlas de la lista?"
   );
   if (borrar) {
-    for (const s of lista) await Almacen.descartar(s.id_local).catch(() => {});
+    for (const s of lista) await Almacen.descartar(s.id_local).catch(e => console.warn("[comun]", e));
     if (typeof window.alSincronizar === "function") window.alSincronizar();
   }
 }

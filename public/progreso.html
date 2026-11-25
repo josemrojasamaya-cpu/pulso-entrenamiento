@@ -48,8 +48,13 @@
   <!-- Medidas salió de la barra inferior cuando entró Salud: cinco
        pestañas es el techo en un teléfono. Vive acá, que es donde se
        consulta el progreso. -->
-  <a href="medidas.html" class="btn sec" style="width:100%; margin-bottom:16px">
+  <a href="medidas.html" class="btn sec" style="width:100%; margin-bottom:10px">
     Ver y registrar medidas corporales →
+  </a>
+  <!-- Grupos salió de la barra inferior en el rediseño de noviembre de
+       2026. Vive acá: la comparación con tu gente es parte del progreso. -->
+  <a href="grupos.html" class="btn sec" style="width:100%; margin-bottom:16px">
+    Grupos, retos y ranking →
   </a>
   <div id="contenido"><div class="cargando">Cargando…</div></div>
 </main>
@@ -58,6 +63,7 @@
 
 <script src="almacen.js"></script>
 <script src="comun.js"></script>
+<script src="compartir.js"></script>
 <script>
 const usuario = Sesion.exigir();
 
@@ -66,10 +72,45 @@ async function cargar() {
   try {
     const r = await api(`/progreso/${usuario.id}/resumen`);
     pintar(r);
+    agregarCompartir(r);
   } catch (err) {
     document.getElementById("contenido").innerHTML =
       `<div class="aviso ${err.sinRed ? "alerta" : "mal"}">${esc(err.message)}</div>`;
   }
+}
+
+/** La tarjeta del progreso para las historias: el rango y la constancia,
+ *  que es lo que este ranking premia. Nunca los kilos: compararse por
+ *  peso levantado desanima a quien empieza. */
+function agregarCompartir(r) {
+  const ultima = (r.volumen_semanal || []).slice(-1)[0] || { dias: 0, series: 0 };
+  const b = document.createElement("button");
+  b.className = "btn";
+  b.style.cssText = "width:100%; margin-top:6px";
+  b.textContent = "Compartir mi progreso";
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = "Armando la imagen…";
+    try {
+      await Compartir.compartir({
+        etiqueta: "Mi progreso en Pulso",
+        titulo: r.rango ? `Rango ${r.rango.nombre}` : "Entrenando con constancia",
+        subtitulo: `${diaSemana(hoyISO())} ${fecha(hoyISO(), false)}`,
+        datos: [
+          { v: r.totales ? r.totales.dias_entrenados : 0, t: "días entrenados" },
+          { v: r.adherencia && r.adherencia.porcentaje != null ? `${r.adherencia.porcentaje}%` : "—", t: "constancia del mes" },
+          { v: ultima.dias || 0, t: "días esta semana" },
+          { v: ultima.series || 0, t: "series esta semana" }
+        ],
+        frase: "Acá se compite por constancia, no por kilos."
+      }, "pulso-progreso.jpg");
+    } catch (e) {
+      console.warn("[progreso] no se pudo compartir:", e);
+      alert("No se pudo armar la imagen. Probá de nuevo.");
+    } finally {
+      b.disabled = false; b.textContent = "Compartir mi progreso";
+    }
+  };
+  document.getElementById("contenido").appendChild(b);
 }
 
 function pintar(r) {

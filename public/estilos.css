@@ -268,6 +268,24 @@ tr.clic:hover td{background:var(--gr-750)}
 .tabs a.on{color:var(--az)}
 .tabs a:active{background:var(--gr-800)}
 
+/* ── Atajos del día (rediseño de noviembre de 2026) ───────────────── */
+.atajos{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 4px}
+.atajo{
+  display:flex; align-items:center; gap:11px; padding:13px 12px; border-radius:14px;
+  background:var(--sup); border:1px solid var(--borde); text-decoration:none; color:var(--tx);
+  transition:border-color .15s, transform .1s;
+}
+.atajo:active{transform:scale(.98)}
+.atajo:hover{border-color:var(--az)}
+.atajo .ic{
+  width:38px; height:38px; border-radius:12px; flex:none; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--c) 16%, transparent);
+}
+.atajo .ic svg{width:20px; height:20px; fill:none; stroke:var(--c); stroke-width:2;
+  stroke-linecap:round; stroke-linejoin:round}
+.atajo b{display:block; font-size:13.5px; font-weight:700; line-height:1.25}
+.atajo small{display:block; font-size:11.5px; color:var(--tx3); margin-top:1px}
+
 /* ── Modal ────────────────────────────────────────────────────────── */
 .telon{
   position:fixed; inset:0; background:var(--velo-modal); z-index:100;
@@ -365,6 +383,16 @@ tr.clic:hover td{background:var(--gr-750)}
 :root[data-claro="1"]{
   --sombra:0 1px 2px rgba(20,30,45,.07), 0 6px 18px rgba(20,30,45,.09);
 }
+
+/* Los avisos tenían el texto en tonos pastel pensados para fondo
+   oscuro. En una paleta clara quedaban casi blancos sobre crema: el
+   aviso de que el servidor estaba caído o de que una serie no se guardó
+   existía, pero no se leía. */
+:root[data-claro="1"] .aviso.info{color:#1e4f8c; border-color:rgba(30,79,140,.3)}
+:root[data-claro="1"] .aviso.alerta{color:#6e4a10; border-color:rgba(165,112,30,.38)}
+:root[data-claro="1"] .aviso.mal,
+:root[data-claro="1"] .aviso-fila{color:#8f2622; border-color:rgba(181,50,46,.32)}
+:root[data-claro="1"] .aviso.ok{color:#17603f; border-color:rgba(31,122,82,.32)}
 
 
 /* ═══════════════════════════════════════════════════════════════════

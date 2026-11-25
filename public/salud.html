@@ -635,7 +635,7 @@ async function conectarBluetooth() {
     await api("/salud/dispositivos", { method: "POST", body: {
       nombre: disp.name || "Sensor de pulso", tipo: "banda_pecho",
       via: "bluetooth", identificador: disp.id
-    }}).catch(() => {});
+    }}).catch(e => console.warn("[salud]", e));
 
     btn.textContent = "Conectado";
   } catch (err) {
@@ -670,7 +670,7 @@ function alLlegarPulso(evento) {
     api("/progreso/" + usuario.id + "/biometria", { method: "POST", body: {
       tipo: "pulso", valor: bpm, origen: "bluetooth",
       medido_en: new Date().toISOString()
-    }}).catch(() => {});
+    }}).catch(e => console.warn("[salud]", e));
   }
 }
 
@@ -872,7 +872,7 @@ async function borrarFoto(id) {
 
 /* ── Inicio ───────────────────────────────────────────────────────── */
 
-pintarEstructura("salud");
+pintarEstructura("hoy");
 verAgua();
 cargados.agua = true;
 </script>

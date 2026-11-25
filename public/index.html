@@ -23,7 +23,7 @@
    hasta el primer acceso con éxito. */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js").catch(e => console.warn("[sw] no se pudo registrar el service worker:", e));
   });
 }
 </script>

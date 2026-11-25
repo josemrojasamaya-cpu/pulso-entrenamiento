@@ -168,7 +168,7 @@ const Temas = {
         // Si se aplicaran por separado, cambiar de paleta dejaría el
         // fondo del color anterior hasta la siguiente recarga.
         if (window.Fondos) {
-            try { window.Fondos.aplicar(window.Fondos.guardado(), c); } catch (e) {}
+            try { window.Fondos.aplicar(window.Fondos.guardado(), c); } catch (e) { console.warn("[temas]", e); }
         }
 
         document.documentElement.dataset.tema = codigo;
@@ -191,7 +191,7 @@ const Temas = {
     /** Guarda y aplica. El servidor confirma después si el plan lo permite. */
     elegir(codigo) {
         if (!TEMAS[codigo]) return;
-        try { localStorage.setItem("pulso_tema", codigo); } catch (e) {}
+        try { localStorage.setItem("pulso_tema", codigo); } catch (e) { console.warn("[temas]", e); }
         this.aplicar(codigo);
     }
 };

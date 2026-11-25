@@ -63,7 +63,7 @@
 const usuario = Sesion.exigir();
 
 async function cargar() {
-  pintarEstructura("ranking");
+  pintarEstructura("progreso");
   try {
     const r = await api("/progreso/ranking");
     pintar(r);
