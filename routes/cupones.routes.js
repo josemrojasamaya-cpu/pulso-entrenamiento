@@ -87,7 +87,7 @@ router.post("/canjear", async (req, res) => {
             mensaje: `Listo. Tenés ${cup.meses} ${cup.meses === 1 ? "mes" : "meses"} de acceso completo.`
         });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[CUPONES] canjear:", err.message);
         res.status(500).json({ message: "No se pudo canjear el código." });
     } finally {

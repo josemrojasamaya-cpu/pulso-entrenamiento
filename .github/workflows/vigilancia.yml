@@ -1,0 +1,72 @@
+# Alarma de caída.
+#
+# Existe por lo que pasó en 2026: la base gratuita de Render venció, la
+# aplicación quedó abierta pero sin dejar entrar a nadie, y nadie se
+# enteró durante meses.
+#
+# Cada seis horas consulta /api/salud. Si la base no responde:
+#   - abre un aviso (issue) en el repositorio con la etiqueta «caida»,
+#     sólo si no hay uno abierto, para no llenar de avisos repetidos;
+#   - marca la corrida en rojo, y GitHub manda un correo al dueño.
+# Cuando vuelve a funcionar, cierra el aviso solo y anota cuándo volvió.
+#
+# Consulta la base a propósito (a diferencia del latido de despierto.yml),
+# pero sólo cuatro veces al día: eso no gasta el plan gratuito de Neon.
+name: Vigilar que Pulso funcione
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL_SALUD: https://pulso-82j1.onrender.com/api/salud
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Consultar el estado
+        id: estado
+        run: |
+          # Tres intentos con espera: si el servidor estaba dormido, el
+          # primero puede tardar casi un minuto en despertarlo.
+          respuesta=$(curl -sS -m 90 --retry 3 --retry-delay 20 --retry-all-errors "$URL_SALUD" || echo '{}')
+          echo "Respuesta: $respuesta"
+          base=$(echo "$respuesta" | jq -r '.base_de_datos // "sin respuesta"' 2>/dev/null || echo "sin respuesta")
+          echo "Base de datos: $base"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Abrir el aviso si está caída
+        if: steps.estado.outputs.base != 'conectada'
+        run: |
+          if ! gh label list --repo "$GITHUB_REPOSITORY" --search caida --json name --jq '.[].name' | grep -qx caida; then
+            gh label create caida --repo "$GITHUB_REPOSITORY" --color B60205 --description "Pulso no responde"
+          fi
+          abiertos=$(gh issue list --repo "$GITHUB_REPOSITORY" --label caida --state open --json number --jq 'length')
+          if [ "$abiertos" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --label caida \
+              --title "Pulso no responde" \
+              --body "La revisión automática del $(date -u '+%Y-%m-%d %H:%M') UTC encontró la base de datos en estado: **${{ steps.estado.outputs.base }}**.
+
+          Qué revisar, en este orden:
+          1. Que el servicio siga activo en Render.
+          2. Que la base de Neon exista y no esté suspendida.
+          3. Que la variable DATABASE_URL de Render apunte a la base correcta.
+
+          Este aviso se cierra solo cuando la aplicación vuelva a responder."
+          fi
+          echo "::error::Pulso no responde (base de datos: ${{ steps.estado.outputs.base }})"
+          exit 1
+
+      - name: Cerrar el aviso si volvió
+        if: steps.estado.outputs.base == 'conectada'
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label caida --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Volvió a funcionar. Revisión del $(date -u '+%Y-%m-%d %H:%M') UTC."
+          done
+          echo "Pulso funciona."

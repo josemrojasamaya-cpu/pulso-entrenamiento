@@ -226,7 +226,7 @@ router.post("/importar/confirmar", async (req, res) => {
         await cliente.query("COMMIT");
         res.status(201).json({ biometria: bio, mediciones: med, saltadas });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[IMPORTAR]", err.message);
         res.status(500).json({ message: "No se pudo importar el archivo." });
     } finally {
@@ -484,7 +484,7 @@ router.post("/fotos", async (req, res) => {
              VALUES ($1,'medicion',25,'Foto de evolución',$2,$3::date)
              ON CONFLICT (usuario_id, tipo, referencia) DO NOTHING`,
             [req.usuario.id, `foto-${fecha}-${angulo}`, fecha]
-        ).catch(() => {});
+        ).catch(e => console.error("[puntos] no se sumaron:", e.message));
 
         res.status(201).json({ foto: r.rows[0] });
     } catch (err) {

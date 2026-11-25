@@ -120,7 +120,7 @@ router.post("/", async (req, res) => {
         await cliente.query("COMMIT");
         res.status(201).json({ grupo: { ...g.rows[0], mi_rol: "dueño", miembros: 1 } });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[GRUPOS] crear:", err.message);
         res.status(500).json({ message: "No se pudo crear el grupo." });
     } finally {

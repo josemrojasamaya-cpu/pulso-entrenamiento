@@ -70,6 +70,13 @@ async function requiereSesion(req, res, next) {
         req.usuario = { id: u.id, username: u.username, rol: u.rol, nombre: u.nombre };
         next();
     } catch (err) {
+        // Si la causa es que no hay base, se dice eso: "no se pudo
+        // verificar la sesión" hacía pensar que el problema era la cuenta.
+        const { esFallaDeBase, MENSAJE_SIN_BASE } = require("../lib/errores");
+        if (esFallaDeBase(err)) {
+            console.error("[AUTH] sin base de datos:", err.code || err.message);
+            return res.status(503).json({ message: MENSAJE_SIN_BASE, codigo: "sin_base" });
+        }
         console.error("[AUTH] no se pudo verificar la cuenta:", err.message);
         res.status(503).json({ message: "No se pudo verificar la sesión. Probá de nuevo." });
     }

@@ -68,6 +68,14 @@ pool.on("error", (err) => {
  * ALTER no se pudo aplicar por permisos.
  */
 async function fijarEsquemaEnLaBase() {
+    // Con un esquema de pruebas (por ejemplo `pulso_dev` en la misma base
+    // de Neon), grabar el search_path en la base le cambiaría el esquema
+    // por defecto a la aplicación de verdad. Sólo el esquema principal se
+    // graba; los de prueba viven del parámetro de cada conexión.
+    if (ESQUEMA !== "pulso") {
+        console.log(`[DB] esquema de pruebas «${ESQUEMA}»: no se cambia la configuración de la base.`);
+        return false;
+    }
     try {
         // El nombre de la base sale de la propia conexión y se escapa con
         // quote_ident: nunca se concatena texto que venga de afuera.

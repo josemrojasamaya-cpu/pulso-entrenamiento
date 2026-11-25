@@ -169,7 +169,7 @@ router.post("/:id/biometria", exigirAccesoAtleta, async (req, res) => {
         }
         await cliente.query("COMMIT");
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[BIOMETRIA]", err.message);
         return res.status(500).json({ message: "No se pudieron guardar las lecturas." });
     } finally {

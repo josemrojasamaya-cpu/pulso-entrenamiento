@@ -216,7 +216,7 @@ router.post("/", async (req, res) => {
             reto: { ...r.rows[0], unidad: TIPOS[tipo].unidad, nombre_tipo: TIPOS[tipo].nombre }
         });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[RETOS] crear:", err.message);
         res.status(500).json({ message: "No se pudo crear el reto." });
     } finally {

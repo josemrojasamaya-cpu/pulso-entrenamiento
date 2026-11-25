@@ -150,7 +150,7 @@ async function persistir(usuarioId, fecha, plan) {
         await cliente.query("COMMIT");
         return rutinaId;
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         throw err;
     } finally {
         cliente.release();
@@ -687,7 +687,7 @@ router.post("/series", async (req, res) => {
 
         await cliente.query("COMMIT");
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[SERIES]", err.message);
         return res.status(500).json({ message: "No se pudieron guardar las series." });
     } finally {
@@ -790,7 +790,7 @@ router.post("/rutina/:id/estado", async (req, res) => {
                  VALUES ($1,'sesion_completada',50,'Sesión completada',$2,$3)
                  ON CONFLICT (usuario_id, tipo, referencia) DO NOTHING`,
                 [req.usuario.id, `rutina-${id}`, r.rows[0].fecha]
-            ).catch(() => {});
+            ).catch(e => console.error("[puntos] no se sumaron:", e.message));
         }
 
         res.json({ ok: true, estado });

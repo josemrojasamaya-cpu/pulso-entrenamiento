@@ -8,9 +8,16 @@ const express = require("express");
 const path = require("path");
 const pool = require("./config/db");
 
+const crypto = require("crypto");
+const { cabecerasSeguras, ipCliente, esLocal } = require("./lib/seguridad");
+
 const app = express();
 
 app.set("trust proxy", true);
+// Que el servidor no anuncie con qué está hecho: es darle a quien ataca
+// la lista de qué vulnerabilidades probar primero.
+app.disable("x-powered-by");
+app.use(cabecerasSeguras);
 app.use(express.json({ limit: "2mb" }));   // la sincronización manda lotes
 
 /**
@@ -37,10 +44,48 @@ app.get("/sw.js", (req, res) => {
 // llevan secretos (.env) viven fuera de esa carpeta.
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "allow" }));
 
+/** Latido: responde sin tocar la base.
+ *
+ *  Lo consulta una tarea programada de GitHub cada diez minutos para que
+ *  Render no duerma el servidor (en el plan gratuito lo duerme a los
+ *  quince minutos y tarda casi uno en despertar, que es lo que ve quien
+ *  abre la aplicación en el teléfono).
+ *
+ *  No consulta la base a propósito: Neon cobra por las horas que la base
+ *  pasa despierta, y si el latido la despertara cada diez minutos se
+ *  comería el plan gratuito sin que nadie esté usando la aplicación. */
+app.get("/api/vivo", (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ vivo: true, hora: new Date().toISOString() });
+});
+
 /** Estado del sistema. Declarado antes que los routers para que ningún
  *  middleware de sesión lo tape justo cuando hace falta diagnosticar. */
+/**
+ *  Hacia afuera sólo dice si el servidor y la base responden: es lo que
+ *  necesitan la pantalla de entrada y la alarma de caída. Antes devolvía
+ *  también el mensaje de error, con el nombre interno de la base, y
+ *  cuántas cuentas había: datos que no le sirven a nadie de afuera y sí a
+ *  quien busca por dónde entrar. El detalle completo se ve desde la
+ *  propia computadora, o mandando la clave de diagnóstico (variable
+ *  CLAVE_DIAGNOSTICO) en la cabecera x-clave-diagnostico. */
+function verDetalle(req) {
+    if (esLocal(ipCliente(req))) return true;
+    const clave = process.env.CLAVE_DIAGNOSTICO;
+    const dada = req.get("x-clave-diagnostico");
+    if (!clave || !dada || clave.length !== dada.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(clave), Buffer.from(dada));
+}
+
 app.get("/api/salud", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const detalle = verDetalle(req);
     const estado = { servidor: "ok", base_de_datos: "sin verificar", tablas: null, contenido: null };
+    const publico = (e) => detalle ? e : {
+        servidor: e.servidor,
+        base_de_datos: e.base_de_datos,
+        esquema: e.tablas === null ? null : (e.tablas > 0 ? "listo" : "sin tablas")
+    };
     try {
         await pool.query("SELECT 1");
         estado.base_de_datos = "conectada";
@@ -63,11 +108,15 @@ app.get("/api/salud", async (req, res) => {
             `);
             estado.contenido = c.rows[0];
         }
-        res.json(estado);
+        res.json(publico(estado));
     } catch (err) {
         estado.base_de_datos = "sin conexión";
-        estado.detalle = err.message;
-        res.status(503).json(estado);
+        // Cuando la base rechaza la conexión, Node junta los intentos en
+        // un AggregateError con el mensaje vacío: el código es lo único
+        // que explica qué pasó.
+        estado.detalle = err.message || err.code || String(err);
+        console.error("[SALUD] la base no responde:", estado.detalle);
+        res.status(503).json(publico(estado));
     }
 });
 
@@ -80,11 +129,33 @@ app.use("/api/retos", require("./routes/retos.routes"));
 app.use("/api/salud", require("./routes/salud.routes"));
 app.use("/api/actividades", require("./routes/actividades.routes"));
 app.use("/api/cupones", require("./routes/cupones.routes"));
+app.use("/api/nutricion", require("./routes/nutricion.routes"));
 
 /** Catálogo de planes. Público: se muestra antes de tener cuenta. */
 app.get("/api/planes", (req, res) => res.json(require("./lib/planes").catalogo()));
 
 app.use("/api", (req, res) => res.status(404).json({ message: "Recurso no encontrado." }));
+
+/** Último recurso para los errores que ninguna ruta atrapó.
+ *
+ *  Express 5 manda acá las promesas rechazadas de las rutas —por ejemplo
+ *  un `pool.connect()` fuera del try cuando la base no existe—. Sin esto
+ *  respondía una página HTML de error, el teléfono no podía leerla como
+ *  JSON y la persona no veía ningún mensaje. */
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const { esFallaDeBase, MENSAJE_SIN_BASE } = require("./lib/errores");
+    if (esFallaDeBase(err)) {
+        console.error(`[SIN BASE] ${req.method} ${req.originalUrl}:`, err.code || err.message);
+        return res.status(503).json({ message: MENSAJE_SIN_BASE, codigo: "sin_base" });
+    }
+    // Errores del propio pedido (JSON mal formado, cuerpo demasiado grande).
+    if (err.status && err.status < 500) {
+        return res.status(err.status).json({ message: "La solicitud no es válida." });
+    }
+    console.error(`[ERROR] ${req.method} ${req.originalUrl}:`, err.stack || err.message);
+    res.status(500).json({ message: "Algo falló en el servidor. Probá de nuevo." });
+});
 
 /** Instala la base al arrancar si está vacía. En planes sin consola es
  *  la única forma de aplicar el esquema. */
@@ -95,7 +166,7 @@ async function prepararBase() {
             [pool.ESQUEMA]
         );
         if (r.rows[0].n > 0) {
-            const u = await pool.query("SELECT COUNT(*)::int n FROM usuarios").catch(() => null);
+            const u = await pool.query("SELECT COUNT(*)::int n FROM usuarios").catch(e => { console.warn("[SETUP] no se pudieron contar las cuentas:", e.message); return null; });
             if (u && u.rows[0].n > 0) {
                 console.log(`[SETUP] base con ${r.rows[0].n} tablas y ${u.rows[0].n} cuentas: no se toca`);
                 return;

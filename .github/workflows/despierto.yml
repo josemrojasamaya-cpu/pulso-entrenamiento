@@ -1,0 +1,32 @@
+# Mantiene despierto el servidor de Render.
+#
+# En el plan gratuito, Render duerme el servidor a los quince minutos sin
+# visitas y tarda casi un minuto en despertarlo. Para quien abre Pulso en
+# el teléfono, eso es una pantalla que no carga. Este latido cada diez
+# minutos lo evita.
+#
+# Consulta /api/vivo y no /api/salud a propósito: /api/vivo no toca la
+# base de datos, así que Neon puede dormir cuando nadie usa la aplicación
+# y no se gastan las horas del plan gratuito.
+#
+# Nota: GitHub pausa las tareas programadas de un repositorio sin cambios
+# durante 60 días. Si eso pasa, se reactiva desde la pestaña Actions.
+name: Mantener despierto
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Despertar el servidor
+        run: |
+          curl -sS -m 90 --retry 2 --retry-delay 10 \
+            -w "\nHTTP %{http_code} en %{time_total}s\n" \
+            https://pulso-82j1.onrender.com/api/vivo

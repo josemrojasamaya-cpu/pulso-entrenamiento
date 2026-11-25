@@ -399,6 +399,6 @@ async function main({ cerrarPool = true, silencioso = false } = {}) {
     }
 }
 
-if (require.main === module) main().catch(() => {});
+if (require.main === module) main().catch(() => { process.exitCode = 1; /* el detalle ya lo mostró main() */ });
 
 module.exports = { main };

@@ -1,8 +1,14 @@
 # Despliegue en Render.
 #
 # Con este archivo en la raíz, Render lee la configuración sola: no hay
-# que elegir a mano el comando de arranque ni conectar la base. Al crear
-# el servicio se elige "Blueprint" y se apunta al repositorio.
+# que elegir a mano el comando de arranque. Al crear el servicio se elige
+# "Blueprint" y se apunta al repositorio.
+#
+# La base de datos NO vive en Render. La base gratuita de Render vence a
+# los treinta días y se borra con todo el historial adentro: así se perdió
+# la primera, creada en agosto de 2026, y la aplicación quedó abierta
+# pero sin dejar entrar a nadie. La base está en Neon, que en su plan
+# gratuito no vence y despierta en medio segundo.
 services:
   - type: web
     name: pulso
@@ -10,22 +16,16 @@ services:
     plan: free
     buildCommand: npm install
     # setup.js crea las tablas si faltan y no toca las que ya existen.
-    # Va en el arranque y no en la construcción, porque en Render la base
-    # todavía no está enlazada durante el build.
+    # Va en el arranque y no en la construcción, porque durante el build
+    # la base todavía puede no estar disponible.
     startCommand: node db/arranque.js
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: pulso-db
-          property: connectionString
+        # Se pega a mano en el panel de Render (Environment). Es la cadena
+        # de conexión de Neon y nunca se escribe en el repositorio.
+        sync: false
       - key: JWT_SECRET
         # Render la genera sola y no la ve nadie, ni siquiera nosotros.
         generateValue: true
       - key: NODE_VERSION
         value: "22"
-
-databases:
-  - name: pulso-db
-    plan: free
-    databaseName: pulso
-    user: pulso

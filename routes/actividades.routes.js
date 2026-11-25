@@ -144,7 +144,7 @@ router.post("/", async (req, res) => {
             puntos_descartados: medido ? medido.puntos_descartados : 0
         });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[ACTIVIDADES] guardar:", err.message);
         res.status(500).json({ message: "No se pudo guardar la actividad." });
     } finally {

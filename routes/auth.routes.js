@@ -2,8 +2,37 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const pool = require("../config/db");
 const { firmarToken, requiereSesion } = require("../middleware/auth");
+const { responderError } = require("../lib/errores");
+const { Limitador, esperaLegible } = require("../lib/limitador");
+const { ipCliente, esLocal } = require("../lib/seguridad");
 
 const router = express.Router();
+
+/* ── Límites de intentos ──────────────────────────────────────────────
+   Tres topes, cada uno contra un abuso distinto:
+
+   - Fallos por cuenta: ocho contraseñas mal en quince minutos y esa
+     cuenta se frena un rato. Es lo que impide adivinar una contraseña
+     probando miles. Va por cuenta y no sólo por dirección, porque quien
+     ataca cambia de dirección fácil.
+   - Ingresos por dirección: treinta intentos en quince minutos desde un
+     mismo lugar, para quien prueba muchas cuentas a la vez.
+   - Registros por dirección: cinco cuentas nuevas por hora, contra la
+     creación de cuentas falsas en masa.
+
+   El tope se revisa ANTES de comparar la contraseña: bcrypt es lento a
+   propósito, y sin esto cada intento le costaba trabajo al servidor
+   aunque estuviera bloqueado. */
+const MIN = 60 * 1000;
+const fallosPorCuenta  = new Limitador({ maximo: 8,  ventanaMs: 15 * MIN });
+const ingresosPorIP    = new Limitador({ maximo: 30, ventanaMs: 15 * MIN });
+const registrosPorIP   = new Limitador({ maximo: 5,  ventanaMs: 60 * MIN });
+setInterval(() => [fallosPorCuenta, ingresosPorIP, registrosPorIP].forEach(l => l.limpiar()), 10 * MIN).unref();
+
+function demasiados(res, r, mensaje) {
+    res.set("Retry-After", String(Math.ceil(r.esperaMs / 1000)));
+    return res.status(429).json({ message: `${mensaje} Probá de nuevo ${esperaLegible(r.esperaMs)}.` });
+}
 
 /** Versión vigente de los documentos legales. Ver public/terminos.html. */
 const VERSION_TERMINOS = "1.0";
@@ -30,6 +59,13 @@ function ipDe(req) {
  * escribirlos otra vez en el perfil.
  */
 router.post("/registro", async (req, res) => {
+    const ip = ipCliente(req);
+    if (!esLocal(ip)) {
+        const r = registrosPorIP.consultar(ip);
+        if (!r.permitido) return demasiados(res, r, "Se crearon demasiadas cuentas desde esta conexión.");
+        registrosPorIP.anotar(ip);
+    }
+
     const b = req.body || {};
     const nombre   = String(b.nombre || "").trim();
     const email    = String(b.email || "").trim().toLowerCase();
@@ -147,9 +183,8 @@ router.post("/registro", async (req, res) => {
         });
 
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
-        console.error("[REGISTRO]", err.message);
-        res.status(500).json({ message: "No se pudo crear la cuenta. Probá de nuevo." });
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
+        responderError(res, err, "REGISTRO", "No se pudo crear la cuenta. Probá de nuevo.");
     } finally {
         cliente.release();
     }
@@ -159,6 +194,18 @@ router.post("/login", async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) {
         return res.status(400).json({ message: "Ingresá usuario y contraseña." });
+    }
+
+    const cuenta = String(username).trim().toLowerCase();
+    const ip = ipCliente(req);
+    if (!esLocal(ip)) {
+        const porIP = ingresosPorIP.consultar(ip);
+        if (!porIP.permitido) return demasiados(res, porIP, "Demasiados intentos desde esta conexión.");
+        ingresosPorIP.anotar(ip);
+    }
+    const porCuenta = fallosPorCuenta.consultar(cuenta);
+    if (!porCuenta.permitido) {
+        return demasiados(res, porCuenta, "Demasiados intentos fallidos con esta cuenta. Por seguridad, quedó en pausa un rato.");
     }
 
     try {
@@ -179,17 +226,19 @@ router.post("/login", async (req, res) => {
         const coincide = await bcrypt.compare(String(password), hash);
 
         if (!u || !coincide || !u.activo) {
+            fallosPorCuenta.anotar(cuenta);
             return res.status(401).json({ message: "Usuario o contraseña incorrectos." });
         }
 
+        // Entró bien: los fallos anteriores ya no cuentan.
+        fallosPorCuenta.olvidar(cuenta);
         await pool.query("UPDATE usuarios SET ultimo_acceso = NOW() WHERE id = $1", [u.id]);
 
         const usuario = { id: u.id, username: u.username, rol: u.rol, nombre: u.nombre };
         res.json({ token: firmarToken(usuario), usuario });
 
     } catch (err) {
-        console.error("[LOGIN]", err.message);
-        res.status(500).json({ message: "No se pudo procesar el ingreso." });
+        responderError(res, err, "LOGIN", "No se pudo procesar el ingreso.");
     }
 });
 
@@ -208,7 +257,7 @@ router.get("/yo", requiereSesion, async (req, res) => {
         if (r.rowCount === 0) return res.status(404).json({ message: "Cuenta no encontrada." });
         res.json({ usuario: r.rows[0] });
     } catch (err) {
-        res.status(500).json({ message: "No se pudo leer la cuenta." });
+        responderError(res, err, "YO", "No se pudo leer la cuenta.");
     }
 });
 

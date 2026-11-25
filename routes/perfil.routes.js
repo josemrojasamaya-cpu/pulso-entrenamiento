@@ -193,7 +193,7 @@ router.put("/:id/condiciones", exigirAccesoAtleta, async (req, res) => {
             rutinas_rehechas: rehechas
         });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[CONDICIONES]", err.message);
         res.status(500).json({ message: "No se pudieron guardar las condiciones." });
     } finally {
@@ -264,7 +264,7 @@ router.post("/:id/mediciones", exigirAccesoAtleta, async (req, res) => {
              VALUES ($1,'medicion',40,'Medición corporal registrada',$2,$3)
              ON CONFLICT (usuario_id, tipo, referencia) DO NOTHING`,
             [req.atletaId, `med-${r.rows[0].fecha.toISOString().slice(0, 10)}`, r.rows[0].fecha]
-        ).catch(() => {});
+        ).catch(e => console.error("[puntos] no se sumaron:", e.message));
 
         res.status(201).json(r.rows[0]);
     } catch (err) {
@@ -404,7 +404,7 @@ router.post("/:id/mesociclo", exigirAccesoAtleta, async (req, res) => {
             rutinas_rehechas: rehechas
         });
     } catch (err) {
-        await cliente.query("ROLLBACK").catch(() => {});
+        await cliente.query("ROLLBACK").catch(e => console.error("[transacción] no se pudo deshacer:", e.message));
         console.error("[MESOCICLO] crear:", err.message);
         res.status(500).json({ message: "No se pudo iniciar el bloque." });
     } finally {
