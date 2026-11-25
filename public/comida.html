@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131920">
+<title>Pulso · Comida</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script src="fondos.js"></script>
+<script src="temas.js"></script>
+<style>
+/* ── Día ── */
+.dia-nav{display:flex; align-items:center; gap:8px}
+.dia-nav button{
+  width:34px; height:34px; border-radius:10px; border:1px solid var(--borde);
+  background:var(--sup); color:var(--tx2); font:inherit; font-size:17px; cursor:pointer;
+}
+.dia-nav button:disabled{opacity:.35; cursor:default}
+.dia-nav span{font-size:13px; font-weight:650; color:var(--tx2); min-width:84px; text-align:center}
+
+/* ── Referencia ── */
+.ref{display:flex; gap:18px; align-items:center}
+.anillo-g{position:relative; width:124px; height:124px; flex:none}
+.anillo-g svg{width:124px; height:124px; transform:rotate(-90deg)}
+.anillo-g circle{transition:stroke-dashoffset .6s cubic-bezier(.3,.8,.3,1)}
+.anillo-g .v{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+.anillo-g .v b{font-size:25px; font-weight:850; letter-spacing:-.8px; line-height:1}
+.anillo-g .v small{font-size:10.5px; color:var(--tx3); font-weight:600; margin-top:4px; text-align:center}
+.macros{flex:1; min-width:0}
+.macro{margin-bottom:10px}
+.macro:last-child{margin-bottom:0}
+.macro .fila{display:flex; justify-content:space-between; font-size:12.5px; font-weight:650; margin-bottom:5px}
+.macro .fila span{color:var(--tx3); font-weight:600}
+.barra-m{height:7px; border-radius:4px; background:var(--gr-750); overflow:hidden}
+.barra-m i{display:block; height:100%; border-radius:4px; transition:width .6s cubic-bezier(.3,.8,.3,1)}
+.pie-ref{display:flex; justify-content:space-between; gap:8px; margin-top:14px; padding-top:12px;
+  border-top:1px solid var(--borde); font-size:12px; color:var(--tx3)}
+.pie-ref b{display:block; color:var(--tx); font-size:14px; font-weight:750}
+.fuente{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700;
+  padding:4px 10px; border-radius:20px; background:var(--az-tenue); color:var(--az)}
+.fuente.pro{background:var(--ok-tenue); color:var(--ok)}
+
+/* ── Comidas ── */
+.momento{padding:12px 0; border-top:1px solid var(--borde)}
+.momento:first-child{border-top:none; padding-top:2px}
+.momento-cab{display:flex; align-items:center; gap:10px; margin-bottom:4px}
+.momento-cab .ic{width:32px; height:32px; border-radius:10px; display:grid; place-items:center;
+  background:var(--gr-750); font-size:15px; flex:none}
+.momento-cab b{font-size:14px; font-weight:700}
+.momento-cab .kc{margin-left:auto; font-size:13px; font-weight:750; color:var(--tx2)}
+.item{display:flex; align-items:center; gap:10px; padding:7px 0 7px 42px; font-size:13.5px}
+.item .nom{flex:1; min-width:0}
+.item .nom small{display:block; font-size:11.5px; color:var(--tx3)}
+.item .k{font-weight:700; font-size:13px}
+.item button{border:none; background:none; color:var(--tx3); font-size:19px; cursor:pointer; padding:0 2px; line-height:1}
+.item button:hover{color:var(--mal)}
+.vacio-m{padding:2px 0 0 42px; font-size:12.5px; color:var(--tx3)}
+
+/* ── Modal agregar ── */
+.momentos{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:14px}
+.momentos button{padding:9px 4px; border-radius:10px; border:1px solid var(--borde); background:var(--gr-850);
+  color:var(--tx2); font:inherit; font-size:12.5px; font-weight:650; cursor:pointer}
+.momentos button.on{background:var(--az); border-color:var(--az); color:#fff}
+.resultados{display:flex; flex-direction:column; gap:6px; margin:4px 0 12px; max-height:260px; overflow-y:auto}
+.resultado{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:11px;
+  border:1px solid var(--borde); background:var(--gr-850); cursor:pointer; text-align:left; font:inherit; color:var(--tx)}
+.resultado:hover, .resultado.on{border-color:var(--az); background:var(--az-tenue)}
+.resultado .nom{flex:1}
+.resultado .nom small{display:block; font-size:11.5px; color:var(--tx3)}
+.resultado b{font-size:13px}
+.tico{font-size:9.5px; font-weight:800; letter-spacing:.6px; padding:2px 6px; border-radius:5px;
+  background:var(--ok-tenue); color:var(--ok); margin-left:6px; vertical-align:2px}
+.porciones{display:flex; align-items:center; gap:10px; margin:6px 0 4px}
+.porciones button{width:38px; height:38px; border-radius:10px; border:1px solid var(--borde);
+  background:var(--gr-850); color:var(--tx); font:inherit; font-size:18px; cursor:pointer}
+.porciones b{font-size:17px; min-width:44px; text-align:center}
+.cambiar-modo{background:none; border:none; color:var(--az); font:inherit; font-size:13px; font-weight:650;
+  cursor:pointer; padding:6px 0}
+/* ── Escáner ── */
+.modos-esc{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:12px;
+  background:var(--gr-850); border:1px solid var(--borde); margin-bottom:14px}
+.modos-esc button{padding:9px 6px; border:none; border-radius:9px; background:none; color:var(--tx3);
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer}
+.modos-esc button.on{background:var(--az); color:#fff}
+.visor{position:relative; aspect-ratio:4/3; border-radius:16px; overflow:hidden; background:#000; margin-bottom:10px}
+.visor video{width:100%; height:100%; object-fit:cover; display:block}
+.visor .marco{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:72%; height:34%;
+  border:3px solid rgba(255,255,255,.95); border-radius:14px; box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.visor .linea{position:absolute; left:10px; right:10px; top:50%; height:2px; background:#ff5a52;
+  box-shadow:0 0 12px #ff5a52; animation:barrer 1.6s ease-in-out infinite}
+@keyframes barrer{0%,100%{transform:translateY(-22px)}50%{transform:translateY(22px)}}
+@media (prefers-reduced-motion:reduce){ .visor .linea{animation:none} }
+.esc-ayuda{font-size:13px; color:var(--tx2); text-align:center; margin-bottom:12px; line-height:1.5}
+.fila-codigo{display:flex; gap:8px; margin-bottom:12px}
+.fila-codigo input{flex:1}
+.producto{border:1px solid var(--borde); border-radius:14px; padding:14px; background:var(--gr-850); margin-top:4px}
+.prod-cab{display:flex; gap:12px; align-items:center}
+.prod-cab img{width:52px; height:52px; border-radius:10px; object-fit:cover; background:#fff; flex:none}
+.prod-cab h4{font-size:15.5px; font-weight:800; line-height:1.25}
+.prod-cab small{font-size:12px; color:var(--tx3)}
+.datos4{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:12px 0}
+.datos4 div{background:var(--sup); border-radius:10px; padding:8px 4px; text-align:center}
+.datos4 b{display:block; font-size:15px; font-weight:800}
+.datos4 small{font-size:10.5px; color:var(--tx3)}
+.cabe{background:var(--ok-tenue); border:1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+  border-radius:12px; padding:11px 12px; font-size:13.5px; line-height:1.5; margin-bottom:12px}
+.cabe b{color:var(--ok)}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px}
+.chips button{padding:9px 14px; border-radius:20px; border:1px solid var(--borde); background:var(--gr-850);
+  color:var(--tx); font:inherit; font-size:14px; font-weight:750; cursor:pointer}
+.chips button.on{background:var(--az); border-color:var(--az); color:#fff}
+.nota-off{font-size:11px; color:var(--tx3); margin-top:10px; line-height:1.5}
+.esc-plato{font-size:12.5px; color:var(--tx3); text-align:center; margin-top:14px}
+
+/* En la ventana, los números chicos van lado a lado aun en el teléfono:
+   apilar tres casillas de gramos ocupa la pantalla entera. */
+.modal .rejilla.r-2{grid-template-columns:1fr 1fr}
+.modal .rejilla.r-3{grid-template-columns:repeat(3,1fr)}
+</style>
+</head>
+<body>
+
+<header class="top" id="top"></header>
+
+<main class="pagina">
+  <div class="titulo" style="display:flex; align-items:flex-end; gap:12px">
+    <div style="flex:1">
+      <h1>Comida</h1>
+      <p>Una referencia para acompañar tu entrenamiento.</p>
+    </div>
+    <div class="dia-nav">
+      <button id="dia-ant" aria-label="Día anterior">‹</button>
+      <span id="dia-txt">Hoy</span>
+      <button id="dia-sig" aria-label="Día siguiente">›</button>
+    </div>
+  </div>
+
+  <!-- Siempre visible, arriba de todo. No es un pie de página que nadie
+       lee: es lo primero que se ve cada vez que se abre esta pantalla. -->
+  <div class="aviso alerta" id="aviso-general">
+    <b>Pulso no es nutricionista.</b>
+    Estos números son una referencia general para acompañar tu entrenamiento, no una dieta.
+    Lo recomendable es que un nutricionista arme tu plan; si ya tenés uno, cargalo abajo y Pulso lo va a seguir.
+  </div>
+
+  <div id="contenido"><div class="cargando">Calculando tu referencia…</div></div>
+</main>
+
+<nav class="tabs" id="tabs"></nav>
+
+<!-- ── Agregar comida ── -->
+<div class="telon" id="m-agregar">
+  <div class="modal">
+    <div class="modal-cab">
+      <h3>Agregar comida</h3>
+      <button onclick="cerrarModal('m-agregar')" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-cu">
+      <div class="momentos" id="momentos">
+        <button data-m="desayuno">Desayuno</button>
+        <button data-m="almuerzo">Almuerzo</button>
+        <button data-m="merienda">Merienda</button>
+        <button data-m="cena">Cena</button>
+      </div>
+
+      <div id="modo-tabla">
+        <label class="campo"><span>¿Qué comiste?</span>
+          <input type="search" id="buscar" placeholder="Gallo pinto, huevo, casado…" autocomplete="off">
+        </label>
+        <div class="resultados" id="resultados"></div>
+        <div id="elegido" style="display:none">
+          <div style="font-size:13px; color:var(--tx2)">¿Cuántas porciones?</div>
+          <div class="porciones">
+            <button onclick="cambiarPorciones(-0.5)" aria-label="Menos">−</button>
+            <b id="porc">1</b>
+            <button onclick="cambiarPorciones(0.5)" aria-label="Más">+</button>
+            <span id="porc-kcal" style="margin-left:auto; font-weight:750"></span>
+          </div>
+          <p style="font-size:11.5px; color:var(--tx3); margin-top:6px">
+            Valores aproximados: una misma comida cambia bastante según cómo se prepare.
+          </p>
+        </div>
+        <button class="cambiar-modo" onclick="modoManual(true)">¿No está en la lista? Escribila a mano</button>
+      </div>
+
+      <div id="modo-manual" style="display:none">
+        <label class="campo"><span>Nombre</span><input type="text" id="m-nombre" maxlength="120" placeholder="Ej.: Batido de frutas"></label>
+        <div class="rejilla r-2">
+          <label class="campo"><span>Calorías (kcal)</span><input type="number" id="m-kcal" min="0" max="5000" inputmode="numeric"></label>
+          <label class="campo"><span>Gramos (opcional)</span><input type="number" id="m-gramos" min="0" max="5000" inputmode="decimal"></label>
+        </div>
+        <div class="rejilla r-3">
+          <label class="campo"><span>Proteína g</span><input type="number" id="m-prot" min="0" max="500" inputmode="decimal"></label>
+          <label class="campo"><span>Carbos g</span><input type="number" id="m-carb" min="0" max="1000" inputmode="decimal"></label>
+          <label class="campo"><span>Grasa g</span><input type="number" id="m-grasa" min="0" max="500" inputmode="decimal"></label>
+        </div>
+        <p style="font-size:11.5px; color:var(--tx3); margin:-4px 0 6px">
+          Las calorías suelen venir en la etiqueta del producto, en la línea «Energía» o «Calorías».
+        </p>
+        <button class="cambiar-modo" onclick="modoManual(false)">Volver a la lista</button>
+      </div>
+
+      <div id="msg-agregar"></div>
+    </div>
+    <div class="modal-pie">
+      <button class="btn sec" onclick="cerrarModal('m-agregar')">Cancelar</button>
+      <button class="btn" id="btn-guardar-comida" onclick="guardarComida()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Escáner ── -->
+<div class="telon" id="m-escaner">
+  <div class="modal">
+    <div class="modal-cab">
+      <h3>Escanear un producto</h3>
+      <button onclick="cerrarEscaner()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-cu">
+      <div class="modos-esc" id="modos-esc">
+        <button data-modo="codigo" class="on">Código de barras</button>
+        <button data-modo="etiqueta">Foto de la etiqueta</button>
+      </div>
+
+      <div id="esc-codigo">
+        <div class="visor" id="visor">
+          <video id="video" muted playsinline></video>
+          <div class="marco"><i class="linea"></i></div>
+        </div>
+        <p class="esc-ayuda" id="esc-ayuda">Apuntá al código de barras del paquete.</p>
+        <div class="fila-codigo">
+          <input type="text" id="esc-num" inputmode="numeric" maxlength="14"
+                 placeholder="O escribí el número del código" autocomplete="off">
+          <button class="btn chico" onclick="buscarCodigoEscrito()">Buscar</button>
+        </div>
+      </div>
+
+      <div id="esc-etiqueta" style="display:none">
+        <p class="esc-ayuda">Tomale foto a la tabla nutricional, derecha y con buena luz.
+          El teléfono la lee sin mandarla a ningún lado.</p>
+        <label class="btn" style="width:100%; cursor:pointer">
+          Tomar foto de la etiqueta
+          <input type="file" id="esc-foto" accept="image/*" capture="environment" hidden>
+        </label>
+        <img id="esc-vista" alt="" style="display:none; width:100%; max-height:200px; object-fit:contain;
+             border-radius:12px; margin-top:12px; background:#000">
+        <div id="esc-lectura" style="margin-top:12px"></div>
+      </div>
+
+      <div id="esc-resultado"></div>
+
+      <p class="esc-plato">¿Es un plato casero?
+        <button class="cambiar-modo" onclick="cerrarEscaner(); abrirAgregar()">Buscalo en la tabla de comidas</button></p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Plan del nutricionista ── -->
+<div class="telon" id="m-plan">
+  <div class="modal">
+    <div class="modal-cab">
+      <h3>Plan de tu nutricionista</h3>
+      <button onclick="cerrarModal('m-plan')" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="modal-cu">
+      <div class="aviso info" style="margin-bottom:16px">
+        Copiá los números que te dio tu nutricionista. Desde ese momento, Pulso deja de usar su
+        referencia general y sigue tu plan tal cual.
+      </div>
+      <label class="campo"><span>Calorías al día</span><input type="number" id="p-kcal" min="800" max="6000" inputmode="numeric"></label>
+      <div class="rejilla r-3">
+        <label class="campo"><span>Proteína g</span><input type="number" id="p-prot" min="0" max="500" inputmode="numeric"></label>
+        <label class="campo"><span>Carbos g</span><input type="number" id="p-carb" min="0" max="1000" inputmode="numeric"></label>
+        <label class="campo"><span>Grasa g</span><input type="number" id="p-grasa" min="0" max="400" inputmode="numeric"></label>
+      </div>
+      <label class="campo"><span>Agua al día (ml, opcional)</span><input type="number" id="p-agua" min="0" max="10000" inputmode="numeric"></label>
+      <label class="campo"><span>Nombre del profesional (opcional)</span><input type="text" id="p-prof" maxlength="120"></label>
+      <label class="campo"><span>Indicaciones (opcional)</span><textarea id="p-notas" rows="3" maxlength="1000" placeholder="Ej.: cinco tiempos de comida, sin azúcar agregada"></textarea></label>
+      <div id="msg-plan"></div>
+    </div>
+    <div class="modal-pie">
+      <button class="btn sec" id="btn-quitar-plan" onclick="quitarPlan()" style="display:none">Quitar plan</button>
+      <button class="btn" onclick="guardarPlan()">Guardar plan</button>
+    </div>
+  </div>
+</div>
+
+<script src="almacen.js"></script>
+<script src="comun.js"></script>
+<script src="alimentos.js"></script>
+<script src="escaner.js"></script>
+<script>
+const usuario = Sesion.exigir();
+const contenido = document.getElementById("contenido");
+let desplazamiento = 0;        // 0 = hoy, -1 = ayer…
+let datos = null;
+let elegido = null, porciones = 1, momentoSel = "almuerzo", manual = false;
+
+const MOMENTOS = [
+  { id:"desayuno", txt:"Desayuno", ic:"🍳" },
+  { id:"almuerzo", txt:"Almuerzo", ic:"🍛" },
+  { id:"merienda", txt:"Meriendas", ic:"🍎" },
+  { id:"cena",     txt:"Cena",     ic:"🌙" }
+];
+
+const fmt = n => Math.round(Number(n) || 0).toLocaleString("es-CR");
+
+/* ── Carga ────────────────────────────────────────────────────────── */
+
+async function cargar() {
+  pintarEstructura("comida");
+  const f = hoyISO(desplazamiento);
+  document.getElementById("dia-txt").textContent =
+    desplazamiento === 0 ? "Hoy" : desplazamiento === -1 ? "Ayer" : `${diaSemana(f)} ${fecha(f, false)}`;
+  document.getElementById("dia-sig").disabled = desplazamiento >= 0;
+
+  try {
+    datos = await api(`/nutricion/dia?fecha=${f}`);
+    pintar();
+  } catch (err) {
+    contenido.innerHTML = `<div class="aviso ${err.sinRed ? "alerta" : "mal"}">${esc(err.message)}</div>`;
+  }
+}
+
+document.getElementById("dia-ant").onclick = () => { desplazamiento--; cargar(); };
+document.getElementById("dia-sig").onclick = () => { if (desplazamiento < 0) { desplazamiento++; cargar(); } };
+
+/* ── Pintar ───────────────────────────────────────────────────────── */
+
+function pintar() {
+  const r = datos.recomendacion;
+  contenido.innerHTML = `
+    ${r.ok ? pintarReferencia(r) : `
+      <div class="aviso info">
+        <b>Falta un dato para darte una referencia</b>
+        ${esc(r.mensaje)}
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap">
+          <a class="btn chico" href="perfil.html">Completar perfil</a>
+          <a class="btn chico sec" href="medidas.html">Registrar mi peso</a>
+        </div>
+      </div>`}
+
+    ${r.ok && r.requiere_profesional ? `
+      <div class="aviso alerta">
+        <b>En tu caso, lo mejor es un profesional</b>
+        Por tu situación de salud o tu edad, esta referencia es solo orientativa. Pedile a un
+        nutricionista o a tu médico que la ajuste.
+      </div>` : ""}
+
+    ${r.ok && r.avisos && r.avisos.length ? `
+      <details class="tarjeta" style="padding:14px 17px">
+        <summary style="cursor:pointer; font-size:13.5px; font-weight:650">
+          Cosas a tener en cuenta (${r.avisos.length})
+        </summary>
+        <ul style="margin:10px 0 0 18px; font-size:13px; color:var(--tx2); line-height:1.6">
+          ${r.avisos.map(a => `<li>${esc(a)}</li>`).join("")}
+        </ul>
+      </details>` : ""}
+
+    ${pintarComidas()}
+    ${pintarPlan(r)}
+  `;
+}
+
+function pintarReferencia(r) {
+  const b = datos.balance;
+  const c = datos.consumido;
+  const total = b.disponible;
+  const fraccion = Math.min(1, total > 0 ? c.kcal / total : 0);
+  const circ = 2 * Math.PI * 15.5;
+  const pasado = b.restante < 0;
+  const colorAnillo = pasado ? "var(--mal)" : "var(--ac)";
+
+  const macro = (nombre, valor, meta, color) => {
+    const m = meta && typeof meta === "object" ? Math.round((meta.min + meta.max) / 2) : meta;
+    const pct = m ? Math.min(100, Math.round(valor / m * 100)) : 0;
+    return `<div class="macro">
+      <div class="fila">${nombre} <span>${fmt(valor)}${m ? ` / ${fmt(m)}` : ""} g</span></div>
+      <div class="barra-m"><i style="width:${pct}%; background:${color}"></i></div>
+    </div>`;
+  };
+
+  return `
+  <div class="tarjeta"><div class="t-cu">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
+      <span class="fuente ${r.fuente === "nutricionista" ? "pro" : ""}">
+        ${r.fuente === "nutricionista" ? "Plan de tu nutricionista" : "Referencia general de Pulso"}
+      </span>
+      ${r.fuente === "pulso" ? `<span style="font-size:11.5px; color:var(--tx3)">IMC ${String(r.imc).replace(".", ",")}</span>` : ""}
+    </div>
+    <div class="ref">
+      <div class="anillo-g">
+        <svg viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--gr-750)" stroke-width="3"/>
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="${colorAnillo}" stroke-width="3"
+                  stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - fraccion)}"/>
+        </svg>
+        <div class="v"><b>${fmt(Math.abs(b.restante))}</b><small>${pasado ? "kcal de más" : "kcal restantes"}</small></div>
+      </div>
+      <div class="macros">
+        ${macro("Proteína", c.proteina_g, r.proteina_g, "var(--az)")}
+        ${macro("Carbohidratos", c.carbohidratos_g, r.carbohidratos_g, "var(--ac)")}
+        ${macro("Grasas", c.grasa_g, r.grasa_g, "#8c7ae6")}
+      </div>
+    </div>
+    <div class="pie-ref">
+      <div>Objetivo<b>${fmt(r.objetivo_kcal)}</b></div>
+      <div>Comido<b>${fmt(c.kcal)}</b></div>
+      <div>Entreno<b>+${fmt(Math.round(datos.ejercicio_kcal * 0.5))}</b></div>
+      <div>Agua<b>${(r.agua_ml / 1000).toFixed(1).replace(".", ",")} L</b></div>
+    </div>
+    ${r.fuente === "pulso" && datos.actividad_fuente === "declarada" ? `
+      <p style="font-size:11.5px; color:var(--tx3); margin-top:10px; line-height:1.5">
+        Todavía no hay entrenamientos registrados: la referencia usa lo que planeás entrenar.
+        Se va a ajustar sola a medida que registres sesiones.
+      </p>` : ""}
+  </div></div>`;
+}
+
+function pintarComidas() {
+  const porMomento = id => datos.comidas.filter(c => c.momento === id);
+  return `
+  <div class="tarjeta">
+    <div class="t-cab"><h2>Comidas</h2>
+      <div class="der">
+        <button class="btn chico sec" onclick="abrirEscaner()" aria-label="Escanear un producto">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>
+          Escanear</button>
+        <button class="btn chico" onclick="abrirAgregar()">+ Agregar</button>
+      </div>
+    </div>
+    <div class="t-cu">
+      ${MOMENTOS.map(m => {
+        const lista = porMomento(m.id);
+        const kcal = lista.reduce((t, c) => t + c.kcal, 0);
+        return `<div class="momento">
+          <div class="momento-cab">
+            <span class="ic">${m.ic}</span><b>${m.txt}</b>
+            <span class="kc">${lista.length ? fmt(kcal) + " kcal" : ""}</span>
+          </div>
+          ${lista.length ? lista.map(c => `
+            <div class="item">
+              <div class="nom">${esc(c.nombre)}
+                ${c.gramos ? `<small>${fmt(c.gramos)} g</small>` : ""}</div>
+              <span class="k">${fmt(c.kcal)}</span>
+              <button onclick="borrarComida(${c.id})" aria-label="Quitar ${esc(c.nombre)}">&times;</button>
+            </div>`).join("") : `<div class="vacio-m">Nada anotado</div>`}
+        </div>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+
+function pintarPlan(r) {
+  const tiene = r.ok && r.fuente === "nutricionista";
+  return `
+  <div class="tarjeta"><div class="t-cu" style="display:flex; gap:13px; align-items:center">
+    <div style="width:42px; height:42px; border-radius:12px; flex:none; display:grid; place-items:center;
+                background:var(--ok-tenue)">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="var(--ok)" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <div style="flex:1">
+      <b style="font-size:14px">${tiene ? "Estás siguiendo el plan de tu nutricionista" : "¿Tenés plan de nutricionista?"}</b>
+      <div style="font-size:12.5px; color:var(--tx3); margin-top:2px; line-height:1.45">
+        ${tiene ? `${fmt(r.objetivo_kcal)} kcal al día${r.profesional ? ` · ${esc(r.profesional)}` : ""}`
+                : "Cargalo y Pulso lo sigue tal cual, en lugar de su referencia general."}
+      </div>
+    </div>
+    <button class="btn chico ${tiene ? "sec" : ""}" onclick="abrirPlan()">${tiene ? "Editar" : "Cargar"}</button>
+  </div></div>`;
+}
+
+/* ── Agregar comida ───────────────────────────────────────────────── */
+
+function momentoPorHora() {
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  return h < 10.5 ? "desayuno" : h < 15 ? "almuerzo" : h < 18.5 ? "merienda" : "cena";
+}
+
+function abrirAgregar() {
+  elegido = null; porciones = 1;
+  modoManual(false);
+  document.getElementById("buscar").value = "";
+  document.getElementById("msg-agregar").innerHTML = "";
+  elegirMomento(desplazamiento === 0 ? momentoPorHora() : "almuerzo");
+  buscar("");
+  abrirModal("m-agregar");
+  setTimeout(() => document.getElementById("buscar").focus(), 200);
+}
+
+function elegirMomento(m) {
+  momentoSel = m;
+  document.querySelectorAll("#momentos button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+}
+document.querySelectorAll("#momentos button").forEach(b => b.onclick = () => elegirMomento(b.dataset.m));
+
+function buscar(texto) {
+  const lista = Alimentos.buscar(texto);
+  document.getElementById("resultados").innerHTML = lista.length ? lista.map((a, i) => `
+    <button class="resultado ${elegido === a ? "on" : ""}" data-i="${Alimentos.TODOS.indexOf(a)}">
+      <span class="nom">${esc(a.n)}${a.t === "tico" ? '<span class="tico">TICO</span>' : ""}
+        <small>${esc(a.p)} · ${a.g} g</small></span>
+      <b>${a.k} kcal</b>
+    </button>`).join("")
+    : `<div style="font-size:13px; color:var(--tx3); padding:6px 2px">No está en la lista. Podés escribirla a mano.</div>`;
+  document.querySelectorAll("#resultados .resultado").forEach(b =>
+    b.onclick = () => elegir(Alimentos.TODOS[Number(b.dataset.i)]));
+}
+document.getElementById("buscar").addEventListener("input", e => buscar(e.target.value));
+
+function elegir(a) {
+  elegido = a; porciones = 1;
+  document.querySelectorAll("#resultados .resultado").forEach(b =>
+    b.classList.toggle("on", Alimentos.TODOS[Number(b.dataset.i)] === a));
+  document.getElementById("elegido").style.display = "";
+  actualizarPorciones();
+}
+
+function cambiarPorciones(d) {
+  porciones = Math.min(10, Math.max(0.5, porciones + d));
+  actualizarPorciones();
+}
+
+function actualizarPorciones() {
+  document.getElementById("porc").textContent = String(porciones).replace(".", ",");
+  if (elegido) document.getElementById("porc-kcal").textContent = `${fmt(Alimentos.escalar(elegido, porciones).kcal)} kcal`;
+}
+
+function modoManual(si) {
+  manual = si;
+  document.getElementById("modo-tabla").style.display = si ? "none" : "";
+  document.getElementById("modo-manual").style.display = si ? "" : "none";
+  if (si) setTimeout(() => document.getElementById("m-nombre").focus(), 100);
+}
+
+async function guardarComida() {
+  const msg = document.getElementById("msg-agregar");
+  let cuerpo;
+  if (manual) {
+    const val = id => document.getElementById(id).value;
+    cuerpo = {
+      nombre: val("m-nombre").trim(), kcal: Number(val("m-kcal")),
+      gramos: val("m-gramos") || null, proteina_g: val("m-prot") || null,
+      carbohidratos_g: val("m-carb") || null, grasa_g: val("m-grasa") || null, origen: "manual"
+    };
+    if (!cuerpo.nombre) { msg.innerHTML = `<div class="aviso mal">Escribí qué comiste.</div>`; return; }
+    if (!Number.isInteger(cuerpo.kcal) || cuerpo.kcal < 0) {
+      msg.innerHTML = `<div class="aviso mal">Escribí las calorías como un número entero.</div>`; return;
+    }
+  } else {
+    if (!elegido) { msg.innerHTML = `<div class="aviso mal">Elegí una comida de la lista o escribila a mano.</div>`; return; }
+    cuerpo = { ...Alimentos.escalar(elegido, porciones), origen: "tabla" };
+    if (porciones !== 1) cuerpo.nombre = `${cuerpo.nombre} (${String(porciones).replace(".", ",")} porc.)`;
+  }
+
+  const btn = document.getElementById("btn-guardar-comida");
+  btn.disabled = true;
+  try {
+    await api("/nutricion/comidas", { method: "POST", body: {
+      ...cuerpo, momento: momentoSel, fecha: hoyISO(desplazamiento), id_local: nuevoIdLocal()
+    }});
+    cerrarModal("m-agregar");
+    await cargar();
+  } catch (err) {
+    msg.innerHTML = `<div class="aviso ${err.sinRed ? "alerta" : "mal"}">${esc(err.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function borrarComida(id) {
+  const c = datos.comidas.find(x => x.id === id);
+  if (!confirm(`¿Quitar «${c ? c.nombre : "esta comida"}» del día?`)) return;
+  try {
+    await api(`/nutricion/comidas/${id}`, { method: "DELETE" });
+    await cargar();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+/* ── Escáner ──────────────────────────────────────────────────────── */
+
+let productoEsc = null;      // producto encontrado por código
+let etiquetaEsc = null;      // { kcal, por100 } elegido de la foto
+
+const MOMENTO_OPCIONES = (sel) => MOMENTOS.map(m =>
+  `<option value="${m.id}" ${m.id === sel ? "selected" : ""}>${m.txt === "Meriendas" ? "Merienda" : m.txt}</option>`).join("");
+
+function abrirEscaner() {
+  productoEsc = null; etiquetaEsc = null;
+  document.getElementById("esc-resultado").innerHTML = "";
+  document.getElementById("esc-num").value = "";
+  document.getElementById("esc-lectura").innerHTML = "";
+  document.getElementById("esc-vista").style.display = "none";
+  abrirModal("m-escaner");
+  elegirModoEsc("codigo");
+}
+
+function cerrarEscaner() {
+  Escaner.cerrarCamara();
+  cerrarModal("m-escaner");
+}
+
+function elegirModoEsc(modo) {
+  document.querySelectorAll("#modos-esc button").forEach(b => b.classList.toggle("on", b.dataset.modo === modo));
+  document.getElementById("esc-codigo").style.display = modo === "codigo" ? "" : "none";
+  document.getElementById("esc-etiqueta").style.display = modo === "etiqueta" ? "" : "none";
+  document.getElementById("esc-resultado").innerHTML = "";
+  if (modo === "codigo") iniciarCamara();
+  else Escaner.cerrarCamara();
+}
+document.querySelectorAll("#modos-esc button").forEach(b => b.onclick = () => elegirModoEsc(b.dataset.modo));
+
+async function iniciarCamara() {
+  const ayuda = document.getElementById("esc-ayuda");
+  const visor = document.getElementById("visor");
+  if (!Escaner.soportaCamara() || !Escaner.soportaCodigo()) {
+    // iPhone y algunos navegadores todavía no leen códigos con la cámara.
+    visor.style.display = "none";
+    ayuda.textContent = "Este teléfono no lee códigos con la cámara. Escribí los números que aparecen debajo de las barras.";
+    return;
+  }
+  visor.style.display = "";
+  try {
+    const video = document.getElementById("video");
+    await Escaner.abrirCamara(video);
+    ayuda.textContent = "Apuntá al código de barras del paquete.";
+    Escaner.detectar(video, codigo => {
+      if (navigator.vibrate) navigator.vibrate(60);
+      Escaner.cerrarCamara();
+      visor.style.display = "none";
+      document.getElementById("esc-num").value = codigo;
+      buscarCodigo(codigo);
+    });
+  } catch (e) {
+    console.warn("[comida] no se pudo abrir la cámara:", e);
+    visor.style.display = "none";
+    ayuda.textContent = e && e.name === "NotAllowedError"
+      ? "No hay permiso para usar la cámara. Podés darlo en los ajustes, o escribir el número del código."
+      : "No se pudo abrir la cámara. Escribí el número del código.";
+  }
+}
+
+function buscarCodigoEscrito() {
+  const v = document.getElementById("esc-num").value.replace(/\D/g, "");
+  if (!v) return;
+  Escaner.cerrarCamara();
+  buscarCodigo(v);
+}
+document.getElementById("esc-num").addEventListener("keydown", e => { if (e.key === "Enter") buscarCodigoEscrito(); });
+
+async function buscarCodigo(codigo) {
+  const res = document.getElementById("esc-resultado");
+  res.innerHTML = `<div class="cargando">Buscando el producto…</div>`;
+  try {
+    productoEsc = await Escaner.buscarProducto(codigo);
+    if (!productoEsc) {
+      res.innerHTML = `
+        <div class="aviso info">
+          <b>Este producto todavía no está en la base</b>
+          Podés tomarle foto a la etiqueta o escribirlo a mano.
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">
+            <button class="btn chico" onclick="elegirModoEsc('etiqueta')">Foto de la etiqueta</button>
+            <button class="btn chico sec" onclick="cerrarEscaner(); abrirAgregar(); modoManual(true)">Escribirlo a mano</button>
+          </div>
+          <p style="font-size:11.5px; margin-top:10px">¿Querés que otros lo encuentren?
+            <a href="https://world.openfoodfacts.org/cgi/product.pl?type=add&code=${encodeURIComponent(codigo)}"
+               target="_blank" rel="noopener">Sumalo a Open Food Facts</a>.</p>
+        </div>`;
+      return;
+    }
+    pintarProducto();
+  } catch (e) {
+    res.innerHTML = `<div class="aviso ${e.sinRed ? "alerta" : "mal"}">${esc(e.message)}</div>`;
+  }
+}
+
+/** Lo que queda del día, si hay referencia. */
+const restantes = () => (datos && datos.balance ? datos.balance.restante : null);
+
+function pintarProducto() {
+  const p = productoEsc;
+  const res = document.getElementById("esc-resultado");
+  if (p.kcal100 == null) {
+    res.innerHTML = `
+      <div class="aviso info"><b>${esc(p.nombre)}</b>
+        Está en la base pero sin calorías. Tomale foto a la etiqueta para leerlas.
+        <div style="margin-top:10px"><button class="btn chico" onclick="elegirModoEsc('etiqueta')">Foto de la etiqueta</button></div>
+      </div>`;
+    return;
+  }
+  const g = p.porcionG && p.porcionG > 0 && p.porcionG < 1000 ? p.porcionG : 100;
+  const quedan = restantes();
+  const cabe = quedan != null ? Escaner.porcionQueCabe(p.kcal100, quedan) : null;
+  const d = (v) => v == null ? "—" : String(Math.round(v * 10) / 10).replace(".", ",");
+
+  res.innerHTML = `
+    <div class="producto">
+      <div class="prod-cab">
+        ${p.imagen ? `<img src="${esc(p.imagen)}" alt="" loading="lazy">` : ""}
+        <div><h4>${esc(p.nombre)}</h4><small>${p.marca ? esc(p.marca) + " · " : ""}valores por 100 g</small></div>
+      </div>
+      <div class="datos4">
+        <div><b>${fmt(p.kcal100)}</b><small>kcal</small></div>
+        <div><b>${d(p.prot100)}</b><small>proteína</small></div>
+        <div><b>${d(p.carb100)}</b><small>carbos</small></div>
+        <div><b>${d(p.grasa100)}</b><small>grasa</small></div>
+      </div>
+      ${cabe != null ? (quedan > 0
+        ? `<div class="cabe">Te quedan <b>${fmt(quedan)} kcal</b> ${desplazamiento === 0 ? "hoy" : "ese día"}.
+             De este producto podés comer <b>hasta ${fmt(cabe)} g</b> sin pasarte.</div>`
+        : `<div class="aviso alerta" style="margin-bottom:12px">Ya llegaste a tu referencia del día.
+             Si lo comés, se suma por encima.</div>`) : ""}
+      <div class="rejilla r-2">
+        <label class="campo"><span>Gramos que vas a comer</span>
+          <input type="number" id="esc-g" value="${g}" min="1" max="5000" inputmode="decimal"></label>
+        <label class="campo"><span>Momento</span>
+          <select id="esc-momento">${MOMENTO_OPCIONES(desplazamiento === 0 ? momentoPorHora() : "almuerzo")}</select></label>
+      </div>
+      <button class="btn grande" id="btn-esc-agregar" onclick="agregarProducto()"></button>
+      <p class="nota-off">Datos de Open Food Facts, una base abierta y comunitaria. Pueden tener
+        errores: si algo no cuadra con la etiqueta, manda la etiqueta.</p>
+    </div>`;
+  const actualizar = () => {
+    const gr = Number(document.getElementById("esc-g").value) || 0;
+    document.getElementById("btn-esc-agregar").textContent =
+      `Agregar ${fmt(gr)} g · ${fmt(Math.round(p.kcal100 * gr / 100))} kcal`;
+  };
+  document.getElementById("esc-g").addEventListener("input", actualizar);
+  actualizar();
+}
+
+async function agregarProducto() {
+  const p = productoEsc;
+  const g = Number(document.getElementById("esc-g").value);
+  if (!(g > 0 && g <= 5000)) { alert("Escribí cuántos gramos vas a comer."); return; }
+  const esc100 = v => v == null ? null : Math.round(v * g / 100 * 10) / 10;
+  await guardarDesdeEscaner({
+    nombre: (p.nombre + (p.marca ? ` (${p.marca})` : "")).slice(0, 120),
+    gramos: g, kcal: Math.round(p.kcal100 * g / 100),
+    proteina_g: esc100(p.prot100), carbohidratos_g: esc100(p.carb100), grasa_g: esc100(p.grasa100),
+    origen: "codigo", codigo_barras: p.codigo,
+    momento: document.getElementById("esc-momento").value
+  }, "btn-esc-agregar");
+}
+
+async function guardarDesdeEscaner(cuerpo, idBoton) {
+  const btn = document.getElementById(idBoton);
+  if (btn) btn.disabled = true;
+  try {
+    await api("/nutricion/comidas", { method: "POST", body: {
+      ...cuerpo, fecha: hoyISO(desplazamiento), id_local: nuevoIdLocal()
+    }});
+    cerrarEscaner();
+    await cargar();
+  } catch (err) {
+    document.getElementById("esc-resultado").insertAdjacentHTML("beforeend",
+      `<div class="aviso ${err.sinRed ? "alerta" : "mal"}" style="margin-top:10px">${esc(err.message)}</div>`);
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* Foto de la etiqueta */
+document.getElementById("esc-foto").addEventListener("change", async (e) => {
+  const archivo = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  const vista = document.getElementById("esc-vista");
+  vista.src = URL.createObjectURL(archivo);
+  vista.style.display = "";
+  const lect = document.getElementById("esc-lectura");
+  document.getElementById("esc-resultado").innerHTML = "";
+  lect.innerHTML = `<div class="cargando">Preparando el lector… la primera vez descarga unos megas.</div>`;
+  try {
+    const texto = await Escaner.leerEtiqueta(archivo, pct => {
+      lect.innerHTML = `<div class="cargando">Leyendo la etiqueta… ${pct}%</div>`;
+    });
+    pintarCandidatos(Escaner.extraerCalorias(texto));
+  } catch (err) {
+    console.warn("[comida] no se pudo leer la etiqueta:", err);
+    lect.innerHTML = `<div class="aviso mal">${esc(err.message || "No se pudo leer la foto.")}
+      Podés escribir las calorías a mano.</div>`;
+  }
+});
+
+function pintarCandidatos(cand) {
+  const lect = document.getElementById("esc-lectura");
+  if (!cand.length) {
+    lect.innerHTML = `
+      <div class="aviso info"><b>No encontré las calorías en la foto</b>
+        Probá con más luz y la tabla bien derecha, o escribilas a mano.
+        <div style="margin-top:10px"><button class="btn chico sec"
+          onclick="cerrarEscaner(); abrirAgregar(); modoManual(true)">Escribir a mano</button></div>
+      </div>`;
+    return;
+  }
+  etiquetaEsc = { kcal: cand[0].kcal, por100: cand[0].posible100g };
+  lect.innerHTML = `
+    <div style="font-size:13.5px; font-weight:650">¿Cuál de estos números son las calorías?</div>
+    <div class="chips" id="chips-kcal">
+      ${cand.map((c, i) => `<button data-k="${c.kcal}" class="${i === 0 ? "on" : ""}">${c.kcal} kcal</button>`).join("")}
+    </div>
+    <div style="font-size:13.5px; font-weight:650">Ese número es…</div>
+    <div class="chips" id="chips-base">
+      <button data-b="100" class="${etiquetaEsc.por100 ? "on" : ""}">por 100 g</button>
+      <button data-b="porcion" class="${etiquetaEsc.por100 ? "" : "on"}">por porción</button>
+    </div>
+    <label class="campo"><span>¿Qué producto es?</span>
+      <input type="text" id="et-nombre" maxlength="120" placeholder="Ej.: Barra de granola"></label>
+    <div class="rejilla r-2">
+      <label class="campo"><span id="et-cant-txt">${etiquetaEsc.por100 ? "Gramos" : "Porciones"}</span>
+        <input type="number" id="et-cant" value="${etiquetaEsc.por100 ? 100 : 1}" min="0.5" max="5000" step="0.5" inputmode="decimal"></label>
+      <label class="campo"><span>Momento</span>
+        <select id="et-momento">${MOMENTO_OPCIONES(desplazamiento === 0 ? momentoPorHora() : "almuerzo")}</select></label>
+    </div>
+    <button class="btn grande" id="btn-et-agregar" onclick="agregarEtiqueta()"></button>
+    <p class="nota-off">El lector puede equivocarse con etiquetas brillantes o arrugadas. Confirmá que el número coincida.</p>`;
+
+  const actualizar = () => {
+    const cant = Number(document.getElementById("et-cant").value) || 0;
+    const kcal = Math.round(etiquetaEsc.por100 ? etiquetaEsc.kcal * cant / 100 : etiquetaEsc.kcal * cant);
+    document.getElementById("btn-et-agregar").textContent = `Agregar · ${fmt(kcal)} kcal`;
+  };
+  lect.querySelectorAll("#chips-kcal button").forEach(b => b.onclick = () => {
+    etiquetaEsc.kcal = Number(b.dataset.k);
+    lect.querySelectorAll("#chips-kcal button").forEach(x => x.classList.toggle("on", x === b));
+    actualizar();
+  });
+  lect.querySelectorAll("#chips-base button").forEach(b => b.onclick = () => {
+    etiquetaEsc.por100 = b.dataset.b === "100";
+    lect.querySelectorAll("#chips-base button").forEach(x => x.classList.toggle("on", x === b));
+    document.getElementById("et-cant-txt").textContent = etiquetaEsc.por100 ? "Gramos" : "Porciones";
+    document.getElementById("et-cant").value = etiquetaEsc.por100 ? 100 : 1;
+    actualizar();
+  });
+  document.getElementById("et-cant").addEventListener("input", actualizar);
+  actualizar();
+}
+
+async function agregarEtiqueta() {
+  const nombre = document.getElementById("et-nombre").value.trim();
+  const cant = Number(document.getElementById("et-cant").value);
+  if (!nombre) { alert("Escribí qué producto es."); return; }
+  if (!(cant > 0)) { alert("Escribí la cantidad."); return; }
+  await guardarDesdeEscaner({
+    nombre: etiquetaEsc.por100 ? nombre : `${nombre} (${String(cant).replace(".", ",")} porc.)`,
+    gramos: etiquetaEsc.por100 ? cant : null,
+    kcal: Math.round(etiquetaEsc.por100 ? etiquetaEsc.kcal * cant / 100 : etiquetaEsc.kcal * cant),
+    origen: "etiqueta",
+    momento: document.getElementById("et-momento").value
+  }, "btn-et-agregar");
+}
+
+/* ── Plan del nutricionista ───────────────────────────────────────── */
+
+async function abrirPlan() {
+  document.getElementById("msg-plan").innerHTML = "";
+  const campos = { kcal:"p-kcal", proteina_g:"p-prot", carbohidratos_g:"p-carb", grasa_g:"p-grasa",
+                   agua_ml:"p-agua", profesional:"p-prof", notas:"p-notas" };
+  try {
+    const { plan } = await api("/nutricion/plan");
+    for (const [k, id] of Object.entries(campos)) document.getElementById(id).value = plan && plan[k] != null ? plan[k] : "";
+    document.getElementById("btn-quitar-plan").style.display = plan ? "" : "none";
+    abrirModal("m-plan");
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function guardarPlan() {
+  const v = id => document.getElementById(id).value;
+  const msg = document.getElementById("msg-plan");
+  try {
+    await api("/nutricion/plan", { method: "PUT", body: {
+      kcal: v("p-kcal") ? Number(v("p-kcal")) : null,
+      proteina_g: v("p-prot") ? Number(v("p-prot")) : null,
+      carbohidratos_g: v("p-carb") ? Number(v("p-carb")) : null,
+      grasa_g: v("p-grasa") ? Number(v("p-grasa")) : null,
+      agua_ml: v("p-agua") ? Number(v("p-agua")) : null,
+      profesional: v("p-prof").trim() || null,
+      notas: v("p-notas").trim() || null
+    }});
+    cerrarModal("m-plan");
+    await cargar();
+  } catch (err) {
+    msg.innerHTML = `<div class="aviso mal">${esc(err.message)}</div>`;
+  }
+}
+
+async function quitarPlan() {
+  if (!confirm("¿Quitar el plan de tu nutricionista? Pulso vuelve a usar su referencia general.")) return;
+  try {
+    await api("/nutricion/plan", { method: "DELETE" });
+    cerrarModal("m-plan");
+    await cargar();
+  } catch (err) {
+    document.getElementById("msg-plan").innerHTML = `<div class="aviso mal">${esc(err.message)}</div>`;
+  }
+}
+
+cargar();
+</script>
+</body>
+</html>

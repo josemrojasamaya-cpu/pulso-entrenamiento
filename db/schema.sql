@@ -786,3 +786,52 @@ DELETE FROM puntos a USING puntos b
    AND a.tipo = b.tipo
    AND a.fecha = b.fecha
    AND a.puntos = b.puntos;
+
+-- ---------------------------------------------------------------------
+--  Alimentación (noviembre de 2026)
+--
+--  Pulso no es nutricionista: estas tablas guardan lo que la persona
+--  come y, si lo tiene, el plan que le dio SU nutricionista. Las
+--  referencias generales se calculan en lib/nutricion.js y no se
+--  guardan: dependen del peso y del entrenamiento de cada día.
+-- ---------------------------------------------------------------------
+
+-- El plan de un profesional. Cuando existe, manda sobre cualquier
+-- referencia general: Pulso lo sigue tal cual y no lo corrige.
+CREATE TABLE IF NOT EXISTS planes_nutricion (
+    usuario_id       INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+    kcal             INTEGER NOT NULL CHECK (kcal BETWEEN 800 AND 6000),
+    proteina_g       INTEGER CHECK (proteina_g BETWEEN 0 AND 500),
+    carbohidratos_g  INTEGER CHECK (carbohidratos_g BETWEEN 0 AND 1000),
+    grasa_g          INTEGER CHECK (grasa_g BETWEEN 0 AND 400),
+    agua_ml          INTEGER CHECK (agua_ml BETWEEN 0 AND 10000),
+    profesional      VARCHAR(120),
+    notas            VARCHAR(1000),
+    actualizado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- El diario. Cada comida lleva un identificador generado en el teléfono,
+-- igual que las series: si la señal falla y el teléfono reenvía, el
+-- servidor reconoce el duplicado en vez de contar dos veces el almuerzo.
+CREATE TABLE IF NOT EXISTS comidas (
+    id               BIGSERIAL PRIMARY KEY,
+    id_local         VARCHAR(60),
+    usuario_id       INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    fecha            DATE NOT NULL,
+    momento          VARCHAR(12) NOT NULL DEFAULT 'merienda'
+                     CHECK (momento IN ('desayuno','almuerzo','cena','merienda')),
+    nombre           VARCHAR(120) NOT NULL,
+    gramos           NUMERIC(6,1) CHECK (gramos IS NULL OR gramos BETWEEN 0 AND 5000),
+    kcal             INTEGER NOT NULL CHECK (kcal BETWEEN 0 AND 5000),
+    proteina_g       NUMERIC(5,1) CHECK (proteina_g IS NULL OR proteina_g BETWEEN 0 AND 500),
+    carbohidratos_g  NUMERIC(5,1) CHECK (carbohidratos_g IS NULL OR carbohidratos_g BETWEEN 0 AND 1000),
+    grasa_g          NUMERIC(5,1) CHECK (grasa_g IS NULL OR grasa_g BETWEEN 0 AND 500),
+    -- De dónde salió el dato: escrito a mano, de la tabla de comidas
+    -- comunes, de un código de barras, de una etiqueta o de una foto.
+    origen           VARCHAR(12) NOT NULL DEFAULT 'manual'
+                     CHECK (origen IN ('manual','tabla','codigo','etiqueta','plato')),
+    codigo_barras    VARCHAR(20),
+    creada_en        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (usuario_id, id_local)
+);
+CREATE INDEX IF NOT EXISTS comidas_usuario_fecha ON comidas (usuario_id, fecha);
