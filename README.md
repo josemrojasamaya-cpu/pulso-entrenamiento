@@ -1,11 +1,14 @@
 # Pulso — entrenador adaptativo
 
+**Creado y fundado por [Jose Miguel Rojas Amaya](https://josemrojas.netlify.app)** · Costa Rica
+
 Aplicación web instalable (PWA) que **arma la rutina de cada día** según las
 medidas corporales, las condiciones de salud y el objetivo de cada persona.
 Funciona sin conexión, porque los gimnasios suelen estar en sótanos.
 
-**[Ver funcionando](https://pulso-entrenamiento.onrender.com)** · cuentas de
-demostración en la propia pantalla de acceso.
+**[Ver funcionando](https://pulso-82j1.onrender.com)** · cuentas de
+demostración en la propia pantalla de acceso ·
+**[Página y APK para Android](https://entrenapulso.netlify.app)**
 
 ---
 
@@ -155,12 +158,17 @@ catálogo y los datos de ejemplo solo. En planes sin acceso a consola es la
 ## Pruebas
 
 ```bash
+npm run pruebas                                          # todas las suites
 node pruebas/motor.js                                    # 62, sin base de datos
 URL_BASE=http://localhost:3000 node pruebas/api.js       # 25, contra el servidor vivo
 ```
 
-**87 comprobaciones**, y la historia de por qué son dos suites vale más que
-el número.
+**263 comprobaciones** en doce suites: el motor (62), la API viva (25), la
+importación de archivos (18), el cronómetro (22), las actividades (29),
+los rangos (18), la nutrición (22), la carga y el chequeo diario (17), el
+entrenador por voz (8), el escáner de alimentos (14), el entrenador que
+escucha (21) y el límite de intentos (7). Pero la historia de por qué las
+dos primeras son suites separadas vale más que el número.
 
 `motor.js` prueba el generador en memoria: seguridad clínica,
 reproducibilidad, cobertura de patrones en sesiones cortas, unidades,
@@ -229,5 +237,15 @@ seguridad y **no sustituyen la indicación de un profesional**.
 
 ---
 
-Desarrollado por **José Miguel Rojas Amaya** ·
-[Portafolio](https://josemrojas.netlify.app)
+## Creador y fundador
+
+**Jose Miguel Rojas Amaya** — desarrollador web, Costa Rica.
+
+Fundó Pulso y lo construyó completo: el motor de rutinas, las reglas de
+seguridad clínica, el cálculo de cargas, la capa sin conexión, la API y
+cada pantalla.
+
+[Portafolio](https://josemrojas.netlify.app) ·
+[GitHub](https://github.com/josemrojasamaya-cpu)
+
+© 2026 Jose Miguel Rojas Amaya.

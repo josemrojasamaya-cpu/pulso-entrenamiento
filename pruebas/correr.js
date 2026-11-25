@@ -14,6 +14,12 @@ const SUITES = [
     { archivo: "cronometro.js", necesitaServidor: false },
     { archivo: "actividades.js", necesitaServidor: false },
     { archivo: "rangos.js",      necesitaServidor: false },
+    { archivo: "nutricion.js",   necesitaServidor: false },
+    { archivo: "carga.js",       necesitaServidor: false },
+    { archivo: "voz.js",         necesitaServidor: false },
+    { archivo: "escaner.js",     necesitaServidor: false },
+    { archivo: "oido.js",        necesitaServidor: false },
+    { archivo: "limitador.js",   necesitaServidor: false },
     { archivo: "api.js",        necesitaServidor: true  }
 ];
 
