@@ -163,11 +163,11 @@ node pruebas/motor.js                                    # 62, sin base de datos
 URL_BASE=http://localhost:3000 node pruebas/api.js       # 38, contra el servidor vivo
 ```
 
-**283 comprobaciones** en trece suites: el motor (62), la API viva (38), la
+**298 comprobaciones** en catorce suites: el motor (62), la API viva (38), la
 importación de archivos (18), el cronómetro (22), las actividades (29),
 los rangos (18), la nutrición (22), la carga y el chequeo diario (18), el
 entrenador por voz (8), el escáner de alimentos (14), el entrenador que
-escucha (21), el límite de intentos (7) y las fechas (6). Pero la historia de por qué las
+escucha (21), el límite de intentos (7), las fechas (6) y los nombres globales de cada pantalla (15). Pero la historia de por qué las
 dos primeras son suites separadas vale más que el número.
 
 `motor.js` prueba el generador en memoria: seguridad clínica,

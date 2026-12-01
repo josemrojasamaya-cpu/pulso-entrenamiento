@@ -21,6 +21,7 @@ const SUITES = [
     { archivo: "oido.js",        necesitaServidor: false },
     { archivo: "limitador.js",   necesitaServidor: false },
     { archivo: "fecha.js",       necesitaServidor: false },
+    { archivo: "globales.js",    necesitaServidor: false },
     { archivo: "api.js",        necesitaServidor: true  }
 ];
 

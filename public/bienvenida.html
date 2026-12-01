@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131920">
+<title>Pulso · Bienvenida</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script src="fondos.js"></script>
+<script src="temas.js"></script>
+<style>
+/*
+  Bienvenida guiada, tres pasos.
+
+  Antes, una cuenta nueva caía en el Perfil completo: temas, fondos, foto,
+  bloques de entrenamiento… todo junto y sin saber por dónde empezar. Los
+  primeros dos minutos deciden si alguien se queda, así que acá se pide
+  sólo lo que la rutina necesita para salir bien, de a una pregunta.
+*/
+body{padding-bottom:0; min-height:100dvh}
+.guia{max-width:520px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+.guia-cab{display:flex; align-items:center; gap:12px; margin-bottom:22px}
+.guia-cab img{width:34px; height:34px; border-radius:10px}
+.puntos{display:flex; gap:6px; margin-left:auto}
+.puntos i{width:28px; height:5px; border-radius:3px; background:var(--gr-750); transition:.25s}
+.puntos i.on{background:var(--az)}
+.paso{display:none; flex:1; animation:entrar .3s cubic-bezier(.22,.9,.3,1) both}
+.paso.on{display:block}
+.paso small.etq{font-size:12px; font-weight:800; letter-spacing:1.3px; color:var(--az); text-transform:uppercase}
+.paso h1{font-size:26px; font-weight:850; letter-spacing:-.6px; line-height:1.15; margin:6px 0 8px}
+.paso > p{font-size:14.5px; color:var(--tx2); line-height:1.55; margin-bottom:18px}
+.subt{font-size:14px; font-weight:750; margin:20px 0 10px}
+.opciones{display:grid; gap:9px}
+.opcion{display:flex; gap:13px; align-items:center; padding:14px; border-radius:15px; cursor:pointer;
+  border:1.5px solid var(--borde); background:var(--sup); color:var(--tx); font:inherit; text-align:left; transition:.15s}
+.opcion:active{transform:scale(.99)}
+.opcion.on{border-color:var(--az); background:var(--az-tenue)}
+.opcion .ic{width:42px; height:42px; border-radius:13px; flex:none; display:grid; place-items:center;
+  background:var(--gr-750); font-size:20px}
+.opcion.on .ic{background:var(--az); color:#fff}
+.opcion b{display:block; font-size:15px; font-weight:750}
+.opcion span{display:block; font-size:12.5px; color:var(--tx3); margin-top:2px; line-height:1.4}
+.fichas{display:flex; flex-wrap:wrap; gap:8px}
+.ficha{padding:10px 15px; border-radius:22px; border:1.5px solid var(--borde); background:var(--sup);
+  color:var(--tx2); font:inherit; font-size:14px; font-weight:650; cursor:pointer; transition:.15s}
+.ficha.on{border-color:var(--az); background:var(--az); color:#fff}
+.tres{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.tres .opcion{flex-direction:column; text-align:center; gap:7px; padding:13px 8px}
+.tres .opcion .ic{width:38px; height:38px}
+.pie-guia{display:flex; gap:10px; margin-top:24px}
+.pie-guia .btn{flex:1; padding:15px; font-size:15.5px}
+.listo{text-align:center; padding-top:40px}
+.listo .grande{width:84px; height:84px; border-radius:26px; margin:0 auto 20px; display:grid; place-items:center;
+  background:linear-gradient(150deg,var(--az),var(--az-2)); color:#fff; font-size:40px;
+  box-shadow:0 18px 40px -16px var(--az)}
+</style>
+</head>
+<body>
+
+<div class="guia">
+  <div class="guia-cab">
+    <img src="/icono.svg" alt="">
+    <b style="font-size:17px; font-weight:800">Pulso</b>
+    <div class="puntos" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+  </div>
+
+  <!-- Paso 1: objetivo y experiencia -->
+  <section class="paso on" id="paso-1">
+    <small class="etq">Paso 1 de 3</small>
+    <h1>¿Qué querés lograr?</h1>
+    <p>Con esto Pulso decide qué ejercicios, cuántas series y con cuánto peso. Lo podés cambiar cuando quieras.</p>
+    <div class="opciones" id="objetivos"></div>
+    <div class="subt">¿Cuánta experiencia tenés entrenando?</div>
+    <div class="tres" id="niveles"></div>
+  </section>
+
+  <!-- Paso 2: dónde, cuánto y con qué -->
+  <section class="paso" id="paso-2">
+    <small class="etq">Paso 2 de 3</small>
+    <h1>¿Dónde y cuánto entrenás?</h1>
+    <p>La rutina se arma con el equipo que tenés de verdad: nada de ejercicios que no podés hacer.</p>
+    <div class="tres" id="lugares"></div>
+    <div class="subt">¿Cuántos días por semana?</div>
+    <div class="fichas" id="dias"></div>
+    <div class="subt">¿Cuánto tiempo por sesión?</div>
+    <div class="fichas" id="minutos"></div>
+    <div class="subt">¿Con qué contás?</div>
+    <div class="fichas" id="equipo"></div>
+  </section>
+
+  <!-- Paso 3: salud -->
+  <section class="paso" id="paso-3">
+    <small class="etq">Paso 3 de 3</small>
+    <h1>Tu salud</h1>
+    <p>Si tenés alguna de estas condiciones, la rutina se arma distinta: los ejercicios que la empeoran no aparecen.
+      Es privado: sólo lo ve tu entrenador, si tenés.</p>
+    <div class="fichas" id="condiciones"><div class="cargando">Cargando…</div></div>
+    <div class="aviso alerta" style="margin-top:18px">
+      <b>Pulso no sustituye a un profesional de la salud.</b>
+      Las reglas siguen criterios generales de seguridad. Si tenés una condición, consultá con tu médico antes de entrenar.
+    </div>
+    <div id="msg"></div>
+  </section>
+
+  <!-- Listo -->
+  <section class="paso" id="paso-4">
+    <div class="listo">
+      <div class="grande">✓</div>
+      <h1 style="font-size:26px; font-weight:850">Tu primera rutina está lista</h1>
+      <p style="color:var(--tx2); font-size:15px; line-height:1.55; margin:10px 0 26px">
+        Armada para vos, con tu objetivo, tu equipo y tu salud. Mañana va a ser otra, y se va ajustando a cómo te va.</p>
+      <a class="btn grande" href="/hoy.html" style="display:flex">Ver mi rutina de hoy</a>
+    </div>
+  </section>
+
+  <div class="pie-guia" id="pie">
+    <button class="btn sec" id="b-atras" style="display:none">Atrás</button>
+    <button class="btn" id="b-siguiente">Siguiente</button>
+  </div>
+</div>
+
+<script src="almacen.js"></script>
+<script src="comun.js"></script>
+<script>
+const usuario = Sesion.exigir();
+
+const OBJETIVOS = [
+  { v: "perder_grasa",  ic: "🔥", t: "Perder grasa",         d: "Bajar de peso sin perder músculo." },
+  { v: "ganar_musculo", ic: "💪", t: "Ganar músculo",        d: "Más masa muscular y mejor forma." },
+  { v: "fuerza",        ic: "🏋️", t: "Ganar fuerza",         d: "Levantar más en los ejercicios básicos." },
+  { v: "resistencia",   ic: "🫀", t: "Resistencia",          d: "Aguantar más, cansarte menos." },
+  { v: "salud",         ic: "🌿", t: "Salud general",        d: "Moverte, sentirte bien y estar activo." }
+];
+const NIVELES = [
+  { v: "principiante", ic: "🌱", t: "Empiezo" },
+  { v: "intermedio",   ic: "⚡", t: "Algo" },
+  { v: "avanzado",     ic: "🏆", t: "Mucha" }
+];
+const LUGARES = [
+  { v: "gimnasio", ic: "🏢", t: "Gimnasio" },
+  { v: "casa",     ic: "🏠", t: "Casa" },
+  { v: "mixto",    ic: "🔄", t: "Los dos" }
+];
+const OPCIONES_DIAS = [2, 3, 4, 5, 6];
+const OPCIONES_MINUTOS = [30, 45, 60, 75, 90];
+// Qué días de la semana, según cuántos: repartidos, con descanso en medio.
+const DIAS_SEMANA = { 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] };
+const EQUIPO_POR_LUGAR = {
+  gimnasio: ["peso_corporal", "mancuernas", "barra", "maquina", "polea", "banda"],
+  casa: ["peso_corporal", "banda"],
+  mixto: ["peso_corporal", "mancuernas", "barra", "maquina", "polea", "banda"]
+};
+
+const eleccion = { objetivo: null, nivel: null, lugar: null, dias: 3, minutos: 45, equipo: [], condiciones: [] };
+let paso = 1;
+
+function opciones(id, lista, clave) {
+  const c = document.getElementById(id);
+  c.innerHTML = lista.map(o => `
+    <button type="button" class="opcion ${eleccion[clave] === o.v ? "on" : ""}" data-v="${o.v}">
+      <span class="ic">${o.ic}</span>
+      <span>${o.t ? `<b>${o.t}</b>` : ""}${o.d ? `<span>${o.d}</span>` : ""}</span>
+    </button>`).join("");
+  c.querySelectorAll(".opcion").forEach(b => b.onclick = () => {
+    eleccion[clave] = b.dataset.v;
+    c.querySelectorAll(".opcion").forEach(x => x.classList.toggle("on", x === b));
+    if (clave === "lugar") { eleccion.equipo = [...EQUIPO_POR_LUGAR[b.dataset.v]]; pintarEquipo(); }
+  });
+}
+
+function fichasUna(id, valores, clave, sufijo) {
+  const c = document.getElementById(id);
+  c.innerHTML = valores.map(v => `<button type="button" class="ficha ${eleccion[clave] === v ? "on" : ""}" data-v="${v}">${v}${sufijo}</button>`).join("");
+  c.querySelectorAll(".ficha").forEach(b => b.onclick = () => {
+    eleccion[clave] = Number(b.dataset.v);
+    c.querySelectorAll(".ficha").forEach(x => x.classList.toggle("on", x === b));
+  });
+}
+
+function pintarEquipo() {
+  const c = document.getElementById("equipo");
+  c.innerHTML = Object.entries(NOMBRE_EQUIPO).map(([v, t]) =>
+    `<button type="button" class="ficha ${eleccion.equipo.includes(v) ? "on" : ""}" data-v="${v}">${esc(t)}</button>`).join("");
+  c.querySelectorAll(".ficha").forEach(b => b.onclick = () => {
+    const v = b.dataset.v;
+    eleccion.equipo = eleccion.equipo.includes(v) ? eleccion.equipo.filter(x => x !== v) : [...eleccion.equipo, v];
+    b.classList.toggle("on");
+  });
+}
+
+async function pintarCondiciones() {
+  const c = document.getElementById("condiciones");
+  try {
+    const lista = await api("/atleta/condiciones/catalogo");
+    c.innerHTML = `<button type="button" class="ficha on" data-v="">Ninguna</button>` +
+      lista.map(x => `<button type="button" class="ficha" data-v="${esc(x.codigo)}">${esc(x.nombre)}</button>`).join("");
+    c.querySelectorAll(".ficha").forEach(b => b.onclick = () => {
+      const v = b.dataset.v;
+      if (!v) { eleccion.condiciones = []; }
+      else eleccion.condiciones = eleccion.condiciones.includes(v)
+        ? eleccion.condiciones.filter(x => x !== v) : [...eleccion.condiciones, v];
+      c.querySelectorAll(".ficha").forEach(x => x.classList.toggle("on",
+        x.dataset.v ? eleccion.condiciones.includes(x.dataset.v) : eleccion.condiciones.length === 0));
+    });
+  } catch (err) {
+    c.innerHTML = `<div class="aviso ${err.sinRed ? "alerta" : "mal"}">${esc(err.message)}</div>`;
+  }
+}
+
+function irA(n) {
+  paso = n;
+  document.querySelectorAll(".paso").forEach((p, i) => p.classList.toggle("on", i + 1 === n));
+  document.querySelectorAll(".puntos i").forEach((p, i) => p.classList.toggle("on", i < n));
+  document.getElementById("b-atras").style.display = n > 1 && n < 4 ? "" : "none";
+  document.getElementById("pie").style.display = n === 4 ? "none" : "";
+  document.getElementById("b-siguiente").textContent = n === 3 ? "Armar mi rutina" : "Siguiente";
+  window.scrollTo(0, 0);
+}
+
+function falta(texto) {
+  const m = document.getElementById("msg");
+  const destino = paso === 3 ? m : document.querySelector(`#paso-${paso}`);
+  const viejo = destino.querySelector(".aviso.mal.falta");
+  if (viejo) viejo.remove();
+  destino.insertAdjacentHTML("beforeend", `<div class="aviso mal falta" style="margin-top:14px">${esc(texto)}</div>`);
+}
+
+async function terminar() {
+  const b = document.getElementById("b-siguiente");
+  b.disabled = true; b.textContent = "Armando tu rutina…";
+  try {
+    await api(`/atleta/${usuario.id}/perfil`, { method: "PUT", body: {
+      objetivo: eleccion.objetivo, nivel: eleccion.nivel, lugar: eleccion.lugar,
+      dias_por_semana: eleccion.dias, minutos_sesion: eleccion.minutos,
+      dias_disponibles: DIAS_SEMANA[eleccion.dias],
+      equipo: eleccion.equipo.length ? eleccion.equipo : ["peso_corporal"],
+      equipo_casa: eleccion.lugar === "gimnasio" ? ["peso_corporal"] : eleccion.equipo.filter(e => ["peso_corporal", "banda", "mancuernas", "kettlebell"].includes(e))
+    }});
+    await api(`/atleta/${usuario.id}/condiciones`, { method: "PUT", body: { condiciones: eleccion.condiciones } });
+    irA(4);
+  } catch (err) {
+    falta(err.message);
+    b.disabled = false; b.textContent = "Armar mi rutina";
+  }
+}
+
+document.getElementById("b-siguiente").onclick = () => {
+  if (paso === 1) {
+    if (!eleccion.objetivo) return falta("Elegí qué querés lograr.");
+    if (!eleccion.nivel) return falta("Contanos cuánta experiencia tenés.");
+    return irA(2);
+  }
+  if (paso === 2) {
+    if (!eleccion.lugar) return falta("Elegí dónde vas a entrenar.");
+    if (!eleccion.equipo.length) return falta("Marcá al menos una opción de equipo. Con tu peso corporal ya alcanza.");
+    return irA(3);
+  }
+  if (paso === 3) return terminar();
+};
+document.getElementById("b-atras").onclick = () => irA(Math.max(1, paso - 1));
+
+opciones("objetivos", OBJETIVOS, "objetivo");
+opciones("niveles", NIVELES, "nivel");
+opciones("lugares", LUGARES, "lugar");
+fichasUna("dias", OPCIONES_DIAS, "dias", " días");
+fichasUna("minutos", OPCIONES_MINUTOS, "minutos", " min");
+pintarEquipo();
+pintarCondiciones();
+</script>
+</body>
+</html>

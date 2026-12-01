@@ -33,6 +33,7 @@ const ARCHIVOS = [
     "/index.html",
     "/hoy.html",
     "/comida.html",
+    "/bienvenida.html",
     "/alimentos.js",
     "/voz.js",
     "/escaner.js",

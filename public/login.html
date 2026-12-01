@@ -648,11 +648,12 @@ formaCrear.addEventListener("submit", async e => {
 
     Sesion.guardar(d.token, d.usuario);
     aviso("Cuenta creada. Entrando…", "ok");
-    // Una cuenta nueva va derecho al perfil: sin objetivo ni equipo no se
-    // puede armar ninguna rutina que sirva.
     // Una cuenta nueva no ve las novedades: para ella todo es nuevo.
     marcarNovedadesVistas();
-    location.href = "perfil.html?bienvenida=1";
+    // Quien viene a entrenar pasa por la bienvenida de tres pasos: sin
+    // objetivo, equipo y salud no se puede armar ninguna rutina que sirva.
+    // Un entrenador no necesita rutina propia: va a su panel.
+    location.href = d.usuario.rol === "entrenador" ? "entrenador.html" : "bienvenida.html";
   } catch {
     aviso("No se pudo conectar. Probá de nuevo en unos segundos.", "mal");
     btnCrear.disabled = false; btnCrear.textContent = "Crear mi cuenta";
