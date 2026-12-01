@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node app.js",
     "setup": "node db/setup.js",
-    "pruebas": "node pruebas/correr.js"
+    "pruebas": "node pruebas/correr.js",
+    "respaldo": "node --env-file-if-exists=.env db/respaldo.js"
   },
   "author": "Jose Miguel Rojas Amaya",
   "license": "ISC",

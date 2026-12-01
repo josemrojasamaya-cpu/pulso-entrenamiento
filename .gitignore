@@ -16,3 +16,7 @@ _audit_*
 *.keystore
 *.jks
 signing-key-info.txt
+
+# Copias de seguridad de la base: tienen datos de personas reales.
+respaldos/
+*.respaldo.json

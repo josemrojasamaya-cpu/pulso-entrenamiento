@@ -32,11 +32,25 @@ conserva como registro.
 
 ## Fase 0 · Que vuelva a funcionar
 
-- [ ] Base de datos nueva en **Neon**: gratis, no vence y despierta en
-      medio segundo. Una rama `produccion` para el teléfono y otra
-      `desarrollo` para las pruebas, así las pruebas no ensucian los datos
-      reales.
-- [ ] Render apunta a la base nueva (variable `DATABASE_URL`).
+- [x] Base de datos nueva en **Neon** (proyecto «Pulso», PostgreSQL 18,
+      AWS us-east-2). En vez de dos ramas se usan dos esquemas en la misma
+      base: `pulso` para la aplicación publicada y `pulso_dev` para las
+      pruebas, que cambian datos. El esquema principal ya tiene las tablas
+      y las cuentas de ejemplo.
+- [x] Código subido a GitHub y publicado en Render (30/11/2026): la
+      aplicación del teléfono ya tiene la versión nueva y muestra «Pulso
+      está en mantenimiento» mientras falte la base.
+- [ ] **Render apunta a la base nueva** (variable `DATABASE_URL`). Es lo
+      único que falta para que el teléfono vuelva a dejar entrar, y lo
+      tiene que pegar el dueño: Claude no escribe contraseñas en páginas.
+- [x] Copia de seguridad: `npm run respaldo` guarda todas las tablas en un
+      JSON en `Desktop\Pulso\respaldos`, fuera del código.
+- [x] Revisión de todas las pantallas con datos reales, en tamaño de
+      teléfono. Errores encontrados y corregidos: fechas en UTC (desde las
+      6 p. m. el modo sesión cargaba la rutina de mañana), el panel del
+      entrenador roto desde agosto por `const top`, el modo sesión con
+      «undefined», decimales con punto, y el semáforo que ignoraba las series.
+- [x] Bienvenida guiada de tres pasos para cuentas nuevas.
 - [x] `render.yaml` deja de depender de la base de Render, que vence a los
       treinta días.
 - [x] Enlace del README corregido.
