@@ -453,7 +453,7 @@ async function cambiarLugar(lugar) {
 
 async function descargarPaquete() {
   try {
-    const p = await api("/entrenamiento/paquete?dias=3");
+    const p = await api(`/entrenamiento/paquete?dias=3&desde=${hoyISO()}`);
     await Almacen.guardarPaquete(p);
     await Almacen.limpiarViejas();
   } catch (e) { console.warn("[hoy] no se pudo descargar la rutina de mañana; se reintenta al abrir:", e); }

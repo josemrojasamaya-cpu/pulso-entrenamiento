@@ -412,7 +412,7 @@ function pintarReferencia(r) {
       <div>Objetivo<b>${fmt(r.objetivo_kcal)}</b></div>
       <div>Comido<b>${fmt(c.kcal)}</b></div>
       <div>Entreno<b>+${fmt(Math.round(datos.ejercicio_kcal * 0.5))}</b></div>
-      <div>Agua<b>${(r.agua_ml / 1000).toFixed(1).replace(".", ",")} L</b></div>
+      <div>Agua<b>${dec(r.agua_ml / 1000, 1)} L</b></div>
     </div>
     ${r.fuente === "pulso" && datos.actividad_fuente === "declarada" ? `
       <p style="font-size:11.5px; color:var(--tx3); margin-top:10px; line-height:1.5">

@@ -329,7 +329,7 @@ function pintarEvolucionPeso() {
           </linearGradient></defs>
           ${[y0, (y0+y1)/2, y1].map(v=>`
             <line x1="${mI}" y1="${py(v).toFixed(1)}" x2="${An-mD}" y2="${py(v).toFixed(1)}" stroke="#2a3541"/>
-            <text x="${mI-6}" y="${(py(v)+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#6c7a88">${v.toFixed(1)}</text>
+            <text x="${mI-6}" y="${(py(v)+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#6c7a88">${dec(v, 1)}</text>
           `).join("")}
           <polygon points="${area}" fill="url(#g)"/>
           <polyline points="${linea}" fill="none" stroke="#3d7fd6" stroke-width="2.2"

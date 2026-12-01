@@ -32,7 +32,10 @@ const conSSL = usaSSL(DB_URL);
 const pool = new Pool({
     connectionString: DB_URL,
     ssl: conSSL ? { rejectUnauthorized: false } : false,
-    options: `-c search_path=${ESQUEMA},public`,
+    // La zona horaria va en el saludo de cada conexión: así CURRENT_DATE y
+    // los `::date` de la base caen en el día de la persona y no en el de
+    // UTC, que en Costa Rica cambia a las seis de la tarde (lib/fecha.js).
+    options: `-c search_path=${ESQUEMA},public -c timezone=${require("../lib/fecha").ZONA}`,
     connectionTimeoutMillis: 8000,
     idleTimeoutMillis: 30000,
     max: 10

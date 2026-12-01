@@ -6,6 +6,7 @@ const { estimar1RM } = require("../lib/progresion");
 const { restricciones, esApto } = require("../lib/salud");
 const { semanaDe, aplicar: aplicarPeriodizacion } = require("../lib/periodizacion");
 const { enlaceVideo } = require("../db/ejercicios");
+const { hoyEnZona, sumarDias, fechaDelCliente } = require("../lib/fecha");
 
 const router = express.Router();
 
@@ -41,10 +42,11 @@ function fechaValida(texto) {
     return anio >= 2020 && anio <= 2100;
 }
 
+/** Hoy en la zona de la aplicación, no en UTC: con toISOString, desde las
+ *  seis de la tarde de Costa Rica el servidor ya estaba en mañana y el
+ *  modo sesión cargaba la rutina del día siguiente (lib/fecha.js). */
 function hoyISO(desplazamientoDias = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + desplazamientoDias);
-    return d.toISOString().slice(0, 10);
+    return hoyEnZona(desplazamientoDias);
 }
 
 /**
@@ -502,9 +504,12 @@ router.get("/paquete", async (req, res) => {
             return res.status(409).json({ message: "Falta completar tu perfil.", falta_perfil: true });
         }
 
+        // El teléfono manda su fecha (`desde`): es la de la persona, también
+        // si vive en otro huso horario. Si no la manda, la de la zona.
+        const base = fechaDelCliente(req.query.desde) || hoyISO(0);
         const rutinas = [];
         for (let i = 0; i < dias; i++) {
-            const fecha = hoyISO(i);
+            const fecha = sumarDias(base, i);
             let r = await leerRutina(usuarioId, fecha);
             if (!r) {
                 const plan = planDelDia(ctx, fecha, usuarioId, ctx.sesionIndice + i);

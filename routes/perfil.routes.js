@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion, exigirAccesoAtleta } = require("../middleware/auth");
 const { catalogoCondiciones, restricciones } = require("../lib/salud");
 const { catalogoModelos, modeloSugerido, semanaDe, MODELOS } = require("../lib/periodizacion");
@@ -241,7 +242,7 @@ router.post("/:id/mediciones", exigirAccesoAtleta, async (req, res) => {
     }
 
     const columnas = ["usuario_id", "fecha", ...CAMPOS_MEDIDA, "notas"];
-    const params = [req.atletaId, b.fecha || new Date().toISOString().slice(0, 10),
+    const params = [req.atletaId, b.fecha || hoyEnZona(),
                     ...CAMPOS_MEDIDA.map(c => valores[c]), b.notas || null];
     const marcas = params.map((_, i) => `$${i + 1}`);
 
@@ -344,7 +345,7 @@ router.get("/:id/mesociclo", exigirAccesoAtleta, async (req, res) => {
         ]);
 
         const p = perfil.rows[0] || {};
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = hoyEnZona();
 
         res.json({
             mesociclo: meso.rows[0] || null,
@@ -376,7 +377,7 @@ router.post("/:id/mesociclo", exigirAccesoAtleta, async (req, res) => {
     }
 
     const inicio = b.inicio && /^\d{4}-\d{2}-\d{2}$/.test(b.inicio)
-        ? b.inicio : new Date().toISOString().slice(0, 10);
+        ? b.inicio : hoyEnZona();
 
     const cliente = await pool.connect();
     try {
@@ -400,7 +401,7 @@ router.post("/:id/mesociclo", exigirAccesoAtleta, async (req, res) => {
 
         res.status(201).json({
             mesociclo: r.rows[0],
-            semana: semanaDe(r.rows[0], new Date().toISOString().slice(0, 10)),
+            semana: semanaDe(r.rows[0], hoyEnZona()),
             rutinas_rehechas: rehechas
         });
     } catch (err) {

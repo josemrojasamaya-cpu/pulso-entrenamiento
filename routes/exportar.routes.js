@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion } = require("../middleware/auth");
 const { responderError } = require("../lib/errores");
 
@@ -70,7 +71,7 @@ router.get("/", async (req, res) => {
                 }
             }
         }
-        const nombreArchivo = `pulso-mis-datos-${new Date().toISOString().slice(0, 10)}.json`;
+        const nombreArchivo = `pulso-mis-datos-${hoyEnZona()}.json`;
         res.set("Content-Disposition", `attachment; filename="${nombreArchivo}"`);
         res.set("Cache-Control", "no-store");
         res.json(datos);

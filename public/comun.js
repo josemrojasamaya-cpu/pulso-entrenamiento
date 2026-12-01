@@ -147,6 +147,23 @@ function hoyISO(desplazamiento = 0) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
+/**
+ * Números como se escriben en Costa Rica: coma decimal. toFixed escribe
+ * con punto («87.3 t», «0.0 L»), y en una aplicación en español eso se
+ * nota como un descuido en cada pantalla.
+ *   dec(2.5, 1) → "2,5"   ·   num(59.00) → "59"   ·   num(52.5) → "52,5"
+ */
+function dec(n, decimales = 1) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "—";
+  return v.toLocaleString("es-CR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+}
+function num(n, maxDecimales = 2) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return "—";
+  return v.toLocaleString("es-CR", { maximumFractionDigits: maxDecimales });
+}
+
 function esc(s) {
   if (s === null || s === undefined) return "";
   return String(s)

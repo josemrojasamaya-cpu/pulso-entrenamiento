@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion } = require("../middleware/auth");
 const { responderError } = require("../lib/errores");
 const { recomendar, balanceDia } = require("../lib/nutricion");
@@ -140,7 +141,7 @@ async function diaNutricion(usuarioId, fecha) {
 }
 
 router.get("/dia", async (req, res) => {
-    const fecha = fechaValida(req.query.fecha) || new Date().toISOString().slice(0, 10);
+    const fecha = fechaValida(req.query.fecha) || hoyEnZona();
     try {
         res.json(await diaNutricion(req.usuario.id, fecha));
     } catch (err) {

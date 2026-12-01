@@ -621,7 +621,7 @@ document.addEventListener("visibilitychange", () => {
 
 async function arrancar() {
   try {
-    const p = await api("/entrenamiento/paquete?dias=1");
+    const p = await api(`/entrenamiento/paquete?dias=1&desde=${hoyISO()}`);
     // El paquete devuelve "rutinas", no "dias". Escribí "dias" acá y la
     // maqueta local respondía con ese nombre, así que la pantalla se veía
     // bien mientras el servidor de verdad no le daba nada. Es el peligro

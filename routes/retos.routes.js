@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion } = require("../middleware/auth");
 const { planDe } = require("../lib/planes");
 const { esMiembro, cuentaDe } = require("./grupos.routes");
@@ -166,7 +167,7 @@ router.post("/", async (req, res) => {
         return res.status(404).json({ message: "Grupo no encontrado." });
     }
 
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = hoyEnZona();
     const inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio) ? b.inicio : hoy;
     const fin = /^\d{4}-\d{2}-\d{2}$/.test(b.fin) ? b.fin : null;
 

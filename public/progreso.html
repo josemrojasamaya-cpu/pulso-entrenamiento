@@ -137,7 +137,7 @@ function pintar(r) {
         <b>${r.totales.dias_entrenados}</b><span>Días entrenados</span>
       </div>
       <div class="metrica">
-        <b>${(r.totales.volumen_total/1000).toFixed(1)}<small style="font-size:14px;color:var(--tx3)"> t</small></b>
+        <b>${dec(r.totales.volumen_total/1000, 1)}<small style="font-size:14px;color:var(--tx3)"> t</small></b>
         <span>Peso total movido</span>
       </div>
       <div class="metrica">
@@ -189,7 +189,7 @@ function pintar(r) {
               <div style="flex:1; min-width:0">
                 <div style="font-size:14px; font-weight:600">${esc(m.nombre)}</div>
                 <div style="font-size:12px; color:var(--tx3)">
-                  mejor serie: ${m.mejor_peso} kg × ${m.mejor_reps} · ${m.sesiones} series registradas
+                  mejor serie: ${num(m.mejor_peso)} kg × ${m.mejor_reps} · ${m.sesiones} series registradas
                 </div>
               </div>
               <span class="eti gris">${NOMBRE_GRUPO[m.grupo] || m.grupo}</span>

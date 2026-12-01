@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion } = require("../middleware/auth");
 const { leer } = require("../lib/importar");
 const { planDe } = require("../lib/planes");
@@ -300,7 +301,7 @@ router.post("/agua", async (req, res) => {
         let gano = 0;
 
         if (total >= meta) {
-            const hoy = new Date().toISOString().slice(0, 10);
+            const hoy = hoyEnZona();
             const p = await pool.query(
                 `INSERT INTO puntos (usuario_id, tipo, puntos, detalle, referencia, fecha)
                  VALUES ($1,'hidratacion',20,'Meta de hidratación cumplida',$2,CURRENT_DATE)
@@ -415,7 +416,7 @@ router.post("/sueno", async (req, res) => {
         return res.status(400).json({ message: "Las horas de sueño van de 0 a 20." });
     }
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(req.body.fecha)
-        ? req.body.fecha : new Date().toISOString().slice(0, 10);
+        ? req.body.fecha : hoyEnZona();
 
     try {
         await pool.query(
@@ -460,7 +461,7 @@ router.post("/fotos", async (req, res) => {
     }
 
     const angulo = ["frente", "perfil", "espalda"].includes(b.angulo) ? b.angulo : "frente";
-    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha) ? b.fecha : new Date().toISOString().slice(0, 10);
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha) ? b.fecha : hoyEnZona();
 
     try {
         // El peso del día se toma de la última medición: así la foto

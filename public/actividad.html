@@ -387,8 +387,8 @@ function pintarDatos() {
     const esBici = deporte.codigo === "bicicleta";
 
     z.innerHTML = `
-      <div><b>${km.toFixed(2)}</b><span>km</span></div>
-      <div><b>${esBici ? kmh.toFixed(1) : (minKm > 0 && minKm < 99
+      <div><b>${dec(km, 2)}</b><span>km</span></div>
+      <div><b>${esBici ? dec(kmh, 1) : (minKm > 0 && minKm < 99
         ? `${Math.floor(minKm)}:${String(Math.round((minKm % 1) * 60)).padStart(2, "0")}` : "—")}</b>
         <span>${esBici ? "km/h" : "min/km"}</span></div>
       <div><b>${m.subida}</b><span>m subidos</span></div>`;
@@ -544,7 +544,7 @@ function mostrarResultado(r, seg) {
   alert(
     `${deporte.nombre} guardada\n\n` +
     `Tiempo: ${Math.floor(seg / 60)} min\n` +
-    (km > 0 ? `Distancia: ${km.toFixed(2)} km\n` : "") +
+    (km > 0 ? `Distancia: ${dec(km, 2)} km\n` : "") +
     (r.ritmo ? `Ritmo: ${r.ritmo} min/km\n` : "") +
     (r.subida ? `Subida: ${r.subida} m\n` : "") +
     (r.calorias ? `Calorías: ${r.calorias} (${r.calorias_origen === "estimada" ? "estimadas" : "de tu reloj"})\n` : "") +
@@ -591,7 +591,7 @@ async function verHistorial() {
             </div>
             <div class="der">
               <b>${Math.round(x.segundos / 60)} min</b>
-              <span>${x.metros > 0 ? (x.metros / 1000).toFixed(2) + " km" : "—"}</span>
+              <span>${x.metros > 0 ? dec(x.metros / 1000, 2) + " km" : "—"}</span>
             </div>
           </div>`).join("")}
       </div>
@@ -616,7 +616,7 @@ async function verUna(id) {
         ${rec && rec.length >= 3 ? `<div class="mapa" id="mapa-det" style="margin-bottom:14px"></div>` : ""}
         <div class="resu">
           <div><b>${Math.round(a.segundos / 60)}</b><span>minutos</span></div>
-          ${a.metros ? `<div><b>${(a.metros / 1000).toFixed(2)}</b><span>km</span></div>` : ""}
+          ${a.metros ? `<div><b>${dec(a.metros / 1000, 2)}</b><span>km</span></div>` : ""}
           ${a.ritmo ? `<div><b>${esc(a.ritmo)}</b><span>min/km</span></div>` : ""}
           ${a.subida_m ? `<div><b>${a.subida_m}</b><span>m subidos</span></div>` : ""}
           ${a.calorias ? `<div><b>${a.calorias}</b><span>kcal</span></div>` : ""}

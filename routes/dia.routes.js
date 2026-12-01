@@ -1,5 +1,6 @@
 const express = require("express");
 const pool = require("../config/db");
+const { hoyEnZona } = require("../lib/fecha");
 const { requiereSesion } = require("../middleware/auth");
 const { responderError } = require("../lib/errores");
 const { cargasPorDia, semaforo, validarChequeo, disponibilidad, ajusteDelDia } = require("../lib/carga");
@@ -16,7 +17,7 @@ const { diaNutricion, fechaValida } = require("./nutricion.routes");
 const router = express.Router();
 router.use(requiereSesion);
 
-const hoyDe = (q) => fechaValida(q) || new Date().toISOString().slice(0, 10);
+const hoyDe = (q) => fechaValida(q) || hoyEnZona();
 
 /** Carga de las últimas cuatro semanas, para el semáforo.
  *

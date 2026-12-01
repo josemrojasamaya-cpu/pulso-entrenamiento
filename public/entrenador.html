@@ -58,8 +58,12 @@ const usuario = Sesion.exigir();
 
 // El panel del entrenador no lleva la barra inferior de atleta: no
 // entrena desde acá, administra.
-const top = document.getElementById("top");
-top.innerHTML = `
+// No se puede llamar `top`: en un script común, `top` es una propiedad
+// del navegador que no se puede redeclarar, y `const top` tiraba un error
+// de sintaxis que frenaba el script entero. El panel del entrenador se
+// quedaba en «Cargando…» para siempre desde agosto de 2026.
+const barraSuperior = document.getElementById("top");
+barraSuperior.innerHTML = `
   <div class="top-in">
     <a class="marca" href="entrenador.html"><img class="marca-i" src="/icono.svg" alt=""><b>Pulso</b></a>
     <div class="der">
@@ -125,7 +129,7 @@ function pintar(atletas) {
         </div>
 
         ${a.condiciones > 0 ? `<div class="alerta-cond">
-          ${a.condiciones} condición${a.condiciones===1?"":"es"} de salud registrada${a.condiciones===1?"":"s"}:
+          ${a.condiciones} ${a.condiciones===1?"condición":"condiciones"} de salud registrada${a.condiciones===1?"":"s"}:
           su rutina va con restricciones activas.
         </div>` : ""}
 
