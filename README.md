@@ -160,10 +160,10 @@ catálogo y los datos de ejemplo solo. En planes sin acceso a consola es la
 ```bash
 npm run pruebas                                          # todas las suites
 node pruebas/motor.js                                    # 62, sin base de datos
-URL_BASE=http://localhost:3000 node pruebas/api.js       # 25, contra el servidor vivo
+URL_BASE=http://localhost:3000 node pruebas/api.js       # 38, contra el servidor vivo
 ```
 
-**264 comprobaciones** en doce suites: el motor (62), la API viva (25), la
+**277 comprobaciones** en doce suites: el motor (62), la API viva (38), la
 importación de archivos (18), el cronómetro (22), las actividades (29),
 los rangos (18), la nutrición (22), la carga y el chequeo diario (18), el
 entrenador por voz (8), el escáner de alimentos (14), el entrenador que

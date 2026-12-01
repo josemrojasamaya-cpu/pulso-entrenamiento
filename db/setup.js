@@ -152,7 +152,17 @@ async function main({ cerrarPool = true, silencioso = false } = {}) {
 
     try {
         // ── 1. Esquema ────────────────────────────────────────────
-        const sql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8");
+        // schema.sql trae escrito el esquema principal («pulso»). Sin este
+        // reemplazo, instalar un esquema de pruebas (DB_SCHEMA=pulso_dev)
+        // creaba las tablas en el principal: las pruebas, que cambian datos,
+        // habrían terminado tocando los de la aplicación de verdad.
+        const esquema = pool.ESQUEMA;
+        if (!/^[a-z_][a-z0-9_]{0,40}$/.test(esquema)) {
+            throw new Error(`Nombre de esquema no válido: «${esquema}».`);
+        }
+        const sql = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8")
+            .replace("CREATE SCHEMA IF NOT EXISTS pulso;", `CREATE SCHEMA IF NOT EXISTS ${esquema};`)
+            .replace("SET search_path TO pulso, public;", `SET search_path TO ${esquema}, public;`);
         await pool.query(sql);
         log("  esquema aplicado");
 

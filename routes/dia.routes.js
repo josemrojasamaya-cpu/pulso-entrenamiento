@@ -18,19 +18,23 @@ router.use(requiereSesion);
 
 const hoyDe = (q) => fechaValida(q) || new Date().toISOString().slice(0, 10);
 
-/** Carga de las últimas cuatro semanas, para el semáforo. */
+/** Carga de las últimas cuatro semanas, para el semáforo.
+ *
+ *  La carga de pesas sale de las series registradas, no de las sesiones
+ *  cerradas con «Terminar sesión»: mucha gente anota las series y nunca
+ *  toca ese botón, y con eso el semáforo decía «sin datos» a alguien con
+ *  meses de entrenamiento. Cada serie cuenta como tres minutos (trabajo
+ *  más descanso), con un tope de tres horas por día. */
 async function semaforoDe(usuarioId, fecha) {
     const [sesiones, actividades] = await Promise.all([
         pool.query(
-            `SELECT r.fecha::text AS fecha,
-                    COALESCE(LEAST(EXTRACT(EPOCH FROM (r.terminada_en - r.iniciada_en)) / 60, 180),
-                             r.minutos_estimados, 45)::int AS minutos,
-                    (SELECT AVG(s.rpe) FROM series s
-                       JOIN rutina_ejercicios re ON re.id = s.rutina_ejercicio_id
-                      WHERE re.rutina_id = r.id AND s.rpe IS NOT NULL) AS rpe_medio
-               FROM rutinas r
-              WHERE r.usuario_id = $1 AND r.estado = 'completada'
-                AND r.fecha > $2::date - 28 AND r.fecha <= $2::date`, [usuarioId, fecha]),
+            `SELECT (realizada_en::date)::text AS fecha,
+                    LEAST(COUNT(*) * 3, 180)::int AS minutos,
+                    AVG(rpe) AS rpe_medio
+               FROM series
+              WHERE usuario_id = $1
+                AND realizada_en::date > $2::date - 28 AND realizada_en::date <= $2::date
+              GROUP BY realizada_en::date`, [usuarioId, fecha]),
         pool.query(
             `SELECT (inicio::date)::text AS fecha, (segundos / 60)::int AS minutos, intensidad
                FROM actividades
