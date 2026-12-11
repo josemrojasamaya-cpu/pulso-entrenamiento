@@ -9,6 +9,13 @@
 # base de datos, así que Neon puede dormir cuando nadie usa la aplicación
 # y no se gastan las horas del plan gratuito.
 #
+# Sólo corre en la copia pública (josemrojasamaya-cpu/pulso-entrenamiento).
+# En un repositorio público GitHub no cobra minutos; en el oficial, que es
+# privado (amayomi-cr/pulso), cada corrida cuenta como un minuto entero, y
+# un latido cada diez minutos son unas 4300 corridas al mes: más que los
+# 2000 minutos gratis de la organización. A mano (workflow_dispatch) corre
+# en cualquiera de los dos.
+#
 # Nota: GitHub pausa las tareas programadas de un repositorio sin cambios
 # durante 60 días. Si eso pasa, se reactiva desde la pestaña Actions.
 name: Mantener despierto
@@ -22,6 +29,7 @@ permissions: {}
 
 jobs:
   latido:
+    if: github.repository == 'josemrojasamaya-cpu/pulso-entrenamiento' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

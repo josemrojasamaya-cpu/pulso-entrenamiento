@@ -12,6 +12,10 @@
 #
 # Consulta la base a propósito (a diferencia del latido de despierto.yml),
 # pero sólo cuatro veces al día: eso no gasta el plan gratuito de Neon.
+#
+# Sólo corre en el repositorio oficial y privado (amayomi-cr/pulso), para
+# que el aviso llegue a un solo lugar y no salga repetido en la copia vieja.
+# Cuatro corridas al día son unos 120 minutos al mes, de 2000 gratis.
 name: Vigilar que Pulso funcione
 
 on:
@@ -24,6 +28,7 @@ permissions:
 
 jobs:
   revisar:
+    if: github.repository == 'amayomi-cr/pulso' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
